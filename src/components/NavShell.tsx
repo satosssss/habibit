@@ -14,6 +14,7 @@ import { BadgeToast } from './BadgeToast';
 import { ChallengeWinOverlay } from './ChallengeWinOverlay';
 import { CompletionToast } from './CompletionToast';
 import { BackgroundScene } from './BackgroundScene';
+import { ConnectionStatus } from './ConnectionStatus';
 import { WriteErrorBanner } from './WriteErrorBanner';
 
 const TABS = [
@@ -97,6 +98,7 @@ export function NavShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <div className={`min-w-0 flex-1 md:pb-0 ${showFab ? 'pb-40' : 'pb-24'}`}>
+        <ConnectionStatus />
         <WriteErrorBanner />
         <CompletionToast />
         <BadgeToast />

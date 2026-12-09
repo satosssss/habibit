@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <title>Offline · Habibit</title>
+  <style>
+    :root { --bg: #f0ebe3; --fg: #1c1712; --subtle: #6b6258; --accent: #f59e0b; --on-accent: #1c1712; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #100d0a; --fg: #f3ede4; --subtle: #a99f93; }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px;
+      background: var(--bg); color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
+    }
+    main { max-width: 26rem; text-align: center; }
+    h1 { margin: 0 0 8px; font-size: 1.5rem; }
+    p { margin: 0 0 20px; color: var(--subtle); }
+    a {
+      display: inline-block; min-height: 44px; padding: 11px 22px; border-radius: 16px;
+      background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none;
+    }
+    a:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>You&rsquo;re offline</h1>
+    <p>This page isn&rsquo;t saved on your device yet. Your habits and check-ins are safe and open from Home.</p>
+    <a href="/home">Go to Home</a>
+  </main>
+</body>
+</html>

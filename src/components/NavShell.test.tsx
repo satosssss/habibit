@@ -120,4 +120,13 @@ describe('NavShell (slice E R1)', () => {
     expect(home[1].className).toContain('text-[var(--color-accent-ink)]');
     expect(home[1].className).not.toContain('text-[var(--color-accent)]');
   });
+  it('announces when the browser is offline (offline foundation)', () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    try {
+      render(<NavShell><main>c</main></NavShell>);
+      expect(screen.getByText(/you're offline/i)).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    }
+  });
 });
