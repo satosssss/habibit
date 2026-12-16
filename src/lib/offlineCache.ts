@@ -1,8 +1,5 @@
 import { stripDays, todayKey } from './dates';
 
-/** Must match PAGE_CACHE in public/sw.js. */
-export const OFFLINE_PAGE_CACHE = 'habibit-pages';
-
 const WARMED_KEY = 'habibit:offline-warmed';
 
 /**
@@ -10,6 +7,8 @@ const WARMED_KEY = 'habibit:offline-warmed';
  * left out on purpose: the worker never stores redirected responses.
  */
 export const OFFLINE_ROUTES = [
+  '/welcome',
+  '/onboarding',
   '/home',
   '/habits',
   '/calendar',
@@ -42,14 +41,4 @@ export function warmOfflinePages(
   } catch {
     // sessionStorage can throw in locked-down browsers; offline pages are best-effort
   }
-}
-
-/** Signing out removes the stored pages. It never touches the habit data (IndexedDB). */
-export async function clearOfflinePages(): Promise<void> {
-  try {
-    sessionStorage.removeItem(WARMED_KEY);
-  } catch { /* ignore */ }
-  try {
-    if (typeof caches !== 'undefined') await caches.delete(OFFLINE_PAGE_CACHE);
-  } catch { /* the cache is a convenience; never block sign-out on it */ }
 }

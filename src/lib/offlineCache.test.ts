@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  OFFLINE_PAGE_CACHE,
   OFFLINE_ROUTES,
-  clearOfflinePages,
   offlineWarmPaths,
   warmOfflinePages,
 } from './offlineCache';
@@ -22,6 +20,12 @@ describe('offlineWarmPaths', () => {
       '/today/2026-03-05', '/today/2026-03-06', '/today/2026-03-07', '/today/2026-03-08',
       '/today/2026-03-09', '/today/2026-03-10', '/today/2026-03-11',
     ]);
+  });
+
+  it('includes /welcome and /onboarding so a first visit that goes offline mid-setup still works', () => {
+    const paths = offlineWarmPaths('2026-03-10');
+    expect(paths).toContain('/welcome');
+    expect(paths).toContain('/onboarding');
   });
 
   it('never asks to cache the login page, API routes or redirect-only routes', () => {
@@ -57,27 +61,5 @@ describe('warmOfflinePages', () => {
     warmOfflinePages(fakeRegistration(null), '2026-03-10');
     warmOfflinePages(fakeRegistration({ postMessage }), '2026-03-10');
     expect(postMessage).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('clearOfflinePages', () => {
-  it('deletes the page cache and forgets the warm marker, leaving other caches alone', async () => {
-    const del = vi.fn(async () => true);
-    vi.stubGlobal('caches', { delete: del });
-    sessionStorage.setItem('habibit:offline-warmed', '2026-03-10');
-    await clearOfflinePages();
-    expect(del).toHaveBeenCalledTimes(1);
-    expect(del).toHaveBeenCalledWith(OFFLINE_PAGE_CACHE);
-    expect(sessionStorage.getItem('habibit:offline-warmed')).toBeNull();
-  });
-
-  it('resolves quietly where the Cache API is unavailable', async () => {
-    vi.stubGlobal('caches', undefined);
-    await expect(clearOfflinePages()).resolves.toBeUndefined();
-  });
-
-  it('resolves quietly when the Cache API throws', async () => {
-    vi.stubGlobal('caches', { delete: async () => { throw new Error('denied'); } });
-    await expect(clearOfflinePages()).resolves.toBeUndefined();
   });
 });

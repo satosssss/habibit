@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { normalizeSuggestions } from '@/lib/recommendations';
+import { createRateLimiter } from '@/lib/rateLimit';
 import { buildRecommendationPrompt } from '@/lib/recommendPrompt';
 import { parseRecommendRequest } from '@/lib/recommendRequest';
 
@@ -13,24 +14,35 @@ const DEFAULT_MODEL = 'gemini-3.5-flash';
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 const TIMEOUT_MS = 30_000;
 const WINDOW_MS = 60 * 60 * 1000;
-const MAX_PER_WINDOW = 10;
+const MAX_PER_ACCOUNT = 10;
+const MAX_PER_ANONYMOUS_IP = 5;
+const MAX_PER_INSTANCE = 150;
+/** A real request is a few KB (see the caps in recommendRequest.ts); anything near this is hostile. */
+const MAX_BODY_CHARS = 32_000;
 
 /**
- * Best-effort abuse guard (spec R6): in-memory, per session, resets with the
- * instance. It exists to stop a stuck retry loop burning the free tier, not to
- * be a security boundary — Auth.js already gates the route.
+ * Best-effort abuse guard (optional sign-in spec O7): in-memory, per server
+ * instance. Sign-in is optional, so this endpoint is reachable by anyone and
+ * spends the owner's Gemini quota. It stops a stuck retry loop or a casual
+ * abuser; it is not a security boundary.
  */
-const hits = new Map<string, number[]>();
+const limiter = createRateLimiter(WINDOW_MS);
 
-function overLimit(key: string, now: number): boolean {
-  const recent = (hits.get(key) ?? []).filter((at) => now - at < WINDOW_MS);
-  if (recent.length >= MAX_PER_WINDOW) {
-    hits.set(key, recent);
-    return true;
+/** The signed-in email, or null. A broken auth setup must not break anonymous use. */
+async function signedInEmail(): Promise<string | null> {
+  try {
+    const session = await auth();
+    return session?.user?.email || null;
+  } catch {
+    return null;
   }
-  recent.push(now);
-  hits.set(key, recent);
-  return false;
+}
+
+/** First hop of x-forwarded-for (what the platform's edge saw), else x-real-ip. */
+function clientAddress(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  const candidate = forwarded || request.headers.get('x-real-ip')?.trim() || 'unknown';
+  return candidate.slice(0, 64);
 }
 
 /** Gemini's responseSchema: JSON mode with no room for prose or extra keys. */
@@ -63,18 +75,29 @@ function fail(status: number, error: string) {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const session = await auth();
-  const email = session?.user?.email;
-  if (!email) return fail(401, 'Sign in to generate suggestions.');
+  // A browser always labels its requests. Only this site's own pages may call us.
+  const site = request.headers.get('sec-fetch-site');
+  if (site !== null && site !== 'same-origin') return fail(403, 'Not allowed.');
 
-  const now = Date.now();
-  if (overLimit(email, now)) {
-    return fail(429, 'That is a lot of suggestions. Try again in an hour.');
-  }
-
-  const body = await request.json().catch(() => null);
+  // Read the body before spending any quota: a bad request must cost nothing.
+  const raw = await request.text().catch(() => null);
+  if (raw === null) return fail(400, 'Expected a JSON object.');
+  if (raw.length > MAX_BODY_CHARS) return fail(413, 'That request is too large.');
+  let body: unknown = null;
+  try { body = JSON.parse(raw); } catch { /* parseRecommendRequest rejects null */ }
   const parsed = parseRecommendRequest(body);
   if (!parsed.ok) return fail(400, parsed.error);
+
+  const email = await signedInEmail();
+  const allowed = limiter.tryConsume([
+    email
+      ? { key: `account:${email}`, limit: MAX_PER_ACCOUNT }
+      : { key: `ip:${clientAddress(request)}`, limit: MAX_PER_ANONYMOUS_IP },
+    { key: 'instance', limit: MAX_PER_INSTANCE },
+  ], Date.now());
+  if (!allowed) {
+    return fail(429, 'That is a lot of suggestions. Try again in an hour.');
+  }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {

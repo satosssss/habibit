@@ -2,11 +2,15 @@
 
 import { LogIn, ShieldCheck } from 'lucide-react';
 import { getSession, signIn } from 'next-auth/react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 /**
- * Accounts spec R1: one button, one action. Auth.js owns the redirect; the
+ * Accounts spec R1, as amended by optional sign-in spec O1: signing in is
+ * optional, so the screen also offers a way on without an account.
+ *
+ * One button, one action. Auth.js owns the redirect; the
  * callbackUrl lands on `/welcome`, which decides between onboarding and home
  * because only the device knows whether a profile exists.
  */
@@ -77,6 +81,13 @@ export function LoginScreen() {
               {error}
             </p>
           )}
+          <p className="mt-4 text-center text-xs text-[var(--color-subtle)]">
+            Signing in is optional. Habibit works without an account.
+          </p>
+          <Link href="/welcome"
+                className="mt-3 flex min-h-11 items-center justify-center rounded-2xl text-sm font-semibold text-[var(--color-accent-ink)] underline underline-offset-4">
+            Continue without an account
+          </Link>
 
           <p className="mt-5 flex items-start gap-2 text-xs text-[var(--color-subtle)]">
             <ShieldCheck size={14} aria-hidden className="mt-0.5 shrink-0" />
