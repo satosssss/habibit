@@ -1,4 +1,4 @@
-import { db, ensureDb, resetDb } from './db';
+import { db, ensureDb, resetDb, SEED_FLAG_ID, tombstoneKey } from './db';
 import { badgeSnapshot, earnedBadgeIds } from './badges';
 import { challengeOutcome } from './challenges';
 import { addDays, toKey } from './dates';
@@ -7,9 +7,42 @@ import { emptyProfile, mergeProfile, normalizeProfile, PROFILE_ID, type ProfileP
 import type { PromptHistory } from './recommendPrompt';
 import { allTimeStart } from './stats';
 import type {
-  Challenge, ChallengeType, EarnedBadge, Entry, Habit, Profile, RecommendationCache,
+  Challenge, ChallengeType, EarnedBadge, Entry, Habit, Profile, RecommendationCache, SyncKind,
 } from './types';
 import { clampedValue } from './values';
+
+/**
+ * Records that rows were deleted on this device (offline-foundation spec B).
+ * Must run inside a transaction that includes `db.tombstones`, in the same
+ * transaction as the delete, so a row can never vanish without its tombstone.
+ */
+async function recordDeletes(kind: SyncKind, rowIds: string[], deletedAt = Date.now()): Promise<void> {
+  if (rowIds.length === 0) return;
+  await db.tombstones.bulkPut(rowIds.map((rowId) => ({
+    key: tombstoneKey(kind, rowId), kind, rowId, deletedAt,
+  })));
+}
+
+interface WipeKeep {
+  habits: Set<string>; entries: Set<string>; challenges: Set<string>; badges: Set<string>; profile: boolean;
+}
+
+/**
+ * Tombstones every real row a wipe is about to erase, except the ids the caller
+ * is about to put straight back. The seed marker is not data and is skipped.
+ */
+async function recordWipe(keep: Partial<WipeKeep> = {}): Promise<void> {
+  const deletedAt = Date.now();
+  const ids = async (table: { toCollection(): { primaryKeys(): Promise<unknown[]> } }, kept?: Set<string>) =>
+    ((await table.toCollection().primaryKeys()) as string[]).filter((id) => id !== SEED_FLAG_ID && !kept?.has(id));
+  await recordDeletes('habit', await ids(db.habits, keep.habits), deletedAt);
+  await recordDeletes('entry', await ids(db.entries, keep.entries), deletedAt);
+  await recordDeletes('challenge', await ids(db.challenges, keep.challenges), deletedAt);
+  await recordDeletes('badge', await ids(db.badges, keep.badges), deletedAt);
+  if (!keep.profile && (await db.profile.get(PROFILE_ID))) {
+    await recordDeletes('profile', [PROFILE_ID], deletedAt);
+  }
+}
 
 export function newId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -39,9 +72,14 @@ export async function putHabits(habits: Habit[]): Promise<void> {
 
 export async function deleteHabit(id: string): Promise<void> {
   await ensureDb();
-  await db.transaction('rw', db.habits, db.entries, async () => {
+  await db.transaction('rw', db.habits, db.entries, db.tombstones, async () => {
+    const existed = Boolean(await db.habits.get(id));
+    const entryIds = (await db.entries.where('habitId').equals(id).primaryKeys()) as string[];
     await db.habits.delete(id);
     await db.entries.where('habitId').equals(id).delete();
+    const deletedAt = Date.now();
+    if (existed) await recordDeletes('habit', [id], deletedAt);
+    await recordDeletes('entry', entryIds, deletedAt);
   });
 }
 
@@ -89,7 +127,8 @@ export async function clearAll(): Promise<void> {
  */
 export async function resetToEmpty(): Promise<void> {
   await ensureDb();
-  await db.transaction('rw', db.habits, db.entries, db.challenges, db.badges, db.profile, async () => {
+  await db.transaction('rw', [db.habits, db.entries, db.challenges, db.badges, db.profile, db.tombstones], async () => {
+    await recordWipe();                     // spec B: erased rows leave tombstones
     await db.habits.clear();
     await db.entries.clear();
     await db.challenges.clear();
@@ -102,14 +141,18 @@ export async function resetToEmpty(): Promise<void> {
 /** Removes entries whose habit no longer exists (spec §12). Returns the count removed. */
 export async function pruneOrphans(): Promise<number> {
   await ensureDb();
-  const ids = new Set((await db.habits.toArray()).map((h) => h.id));
-  const orphans = (await db.entries.toArray())
-    .filter((e) => e.habitId !== SEED_FLAG_ID && !ids.has(e.habitId));
-  if (orphans.length) await db.entries.bulkDelete(orphans.map((e) => e.id));
-  return orphans.length;
+  return db.transaction('rw', db.habits, db.entries, db.tombstones, async () => {
+    const ids = new Set((await db.habits.toArray()).map((h) => h.id));
+    const orphans = (await db.entries.toArray())
+      .filter((e) => e.habitId !== SEED_FLAG_ID && !ids.has(e.habitId));
+    if (orphans.length) {
+      const orphanIds = orphans.map((e) => e.id);
+      await db.entries.bulkDelete(orphanIds);
+      await recordDeletes('entry', orphanIds);
+    }
+    return orphans.length;
+  });
 }
-
-const SEED_FLAG_ID = '__seed__';
 
 const seedMarker = (): Entry => ({ id: SEED_FLAG_ID, habitId: SEED_FLAG_ID, date: '', value: 1, timestamp: 0 });
 
@@ -169,7 +212,11 @@ export async function saveProfile(patch: ProfilePatch, now = Date.now()): Promis
 
 export async function clearProfile(): Promise<void> {
   await ensureDb();
-  await db.profile.delete(PROFILE_ID);
+  await db.transaction('rw', db.profile, db.tombstones, async () => {
+    const existed = Boolean(await db.profile.get(PROFILE_ID));
+    await db.profile.delete(PROFILE_ID);
+    if (existed) await recordDeletes('profile', [PROFILE_ID]);
+  });
 }
 
 /** Stores a fresh suggestion set without touching the answers or `updatedAt`. */
@@ -329,7 +376,18 @@ export async function importState(data: unknown): Promise<void> {
     return { ...e, value: habit ? clampedValue(habit, safe) : safe };
   });
 
-  await db.transaction('rw', db.habits, db.entries, db.challenges, db.badges, db.profile, async () => {
+  // Profile spec R2: pre-profile exports simply import without one.
+  const profile = normalizeProfile(payload.profile);
+  await db.transaction('rw', [db.habits, db.entries, db.challenges, db.badges, db.profile, db.tombstones], async () => {
+    // Spec B: whatever the file does not bring back is a deletion, so record it
+    // first (rows the file re-creates are not deletions).
+    await recordWipe({
+      habits: new Set((habits as Habit[]).map((h) => h.id)),
+      entries: new Set(entries.map((e) => e.id)),
+      challenges: new Set(((payload.challenges as Challenge[] | undefined) ?? []).map((c) => c.id)),
+      badges: new Set(((payload.badges as EarnedBadge[] | undefined) ?? []).map((b) => b.id)),
+      profile: Boolean(profile),
+    });
     await db.habits.clear();
     await db.entries.clear();
     await db.challenges.clear();                                  // import replaces the world
@@ -343,8 +401,6 @@ export async function importState(data: unknown): Promise<void> {
     if (payload.badges !== undefined) {
       await db.badges.bulkPut(payload.badges as EarnedBadge[]);
     }
-    // Profile spec R2: pre-profile exports simply import without one.
-    const profile = normalizeProfile(payload.profile);
     if (profile) await db.profile.put(profile);
     // §11: the clear above also wiped the `__seed__` marker, so a non-empty
     // payload must claim it here — otherwise import → delete-all → reload

@@ -3,6 +3,7 @@
 import { LogOut, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { getSession, signOut } from 'next-auth/react';
 import { useEffect, useState } from 'react';
+import { clearOfflinePages } from '@/lib/offlineCache';
 import { getProfile } from '@/lib/repo';
 
 interface Account {
@@ -79,7 +80,7 @@ export function AccountPanel() {
         </div>
       )}
 
-      <button type="button" onClick={() => void signOut({ callbackUrl: '/login' })}
+      <button type="button" onClick={() => void clearOfflinePages().then(() => signOut({ callbackUrl: '/login' }))}
               className="mt-3 flex min-h-10 items-center gap-2 btn-glass px-4 py-2.5 text-sm font-semibold">
         <LogOut size={15} aria-hidden /> Sign out
       </button>

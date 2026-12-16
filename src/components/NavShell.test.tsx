@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NavShell } from './NavShell';
 
@@ -119,5 +119,24 @@ describe('NavShell (slice E R1)', () => {
     expect(home[0].className).toContain('text-[var(--color-on-accent)]');
     expect(home[1].className).toContain('text-[var(--color-accent-ink)]');
     expect(home[1].className).not.toContain('text-[var(--color-accent)]');
+  });
+  it('announces when the browser is offline (offline foundation)', () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    try {
+      render(<NavShell><main>c</main></NavShell>);
+      expect(screen.getByText(/you're offline/i)).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    }
+  });
+  it('asks the browser to keep the stored data (best effort)', async () => {
+    const persist = vi.fn(async () => true);
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: { persist, persisted: async () => false } });
+    try {
+      render(<NavShell><main>c</main></NavShell>);
+      await waitFor(() => expect(persist).toHaveBeenCalled());
+    } finally {
+      Object.defineProperty(navigator, 'storage', { configurable: true, value: undefined });
+    }
   });
 });

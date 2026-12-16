@@ -7,7 +7,7 @@ const { getSession, signOut } = vi.hoisted(() => ({
 }));
 vi.mock('next-auth/react', () => ({ getSession, signOut }));
 
-import { clearAll, saveProfile } from '@/lib/repo';
+import { clearAll, getProfile, saveProfile } from '@/lib/repo';
 import { AccountPanel } from './AccountPanel';
 
 beforeEach(async () => {
@@ -49,6 +49,24 @@ describe('AccountPanel (account spec R1 / D4)', () => {
     expect(screen.getByText(/leaves your habits on this device/i)).toBeInTheDocument();
   });
 
+  it('clears the offline page cache before signing out, but never the habit data', async () => {
+    const del = vi.fn(async () => true);
+    vi.stubGlobal('caches', { delete: del });
+    await saveProfile({ accountEmail: 'ada@example.com' }, 1_000);
+    render(<AccountPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: /sign out/i }));
+    await waitFor(() => expect(signOut).toHaveBeenCalled());
+    expect(del).toHaveBeenCalledWith('habibit-pages');
+    expect(await getProfile()).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
+  it('still signs out when clearing the cache fails', async () => {
+    vi.stubGlobal('caches', { delete: async () => { throw new Error('denied'); } });
+    render(<AccountPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: /sign out/i }));
+    await waitFor(() => expect(signOut).toHaveBeenCalledWith({ callbackUrl: '/login' }));
+    vi.unstubAllGlobals();
+  });
   it('degrades to a note when the session cannot be read', async () => {
     getSession.mockResolvedValue(null);
     render(<AccountPanel />);
