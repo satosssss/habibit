@@ -4,6 +4,7 @@ import { buildDayStats, countActiveDays, currentStreak } from './stats';
 import { addDays, todayKey, weekdayIndex } from './dates';
 import { generateSeedEntries, seedIfEmpty, SEED_HABITS } from './seed';
 import type { Entry } from './types';
+import { dumpWithoutStamps, withoutStamps } from '@/test/stamps';
 
 describe('seed habits', () => {
   it('contains 8 habits spanning 3 categories and 4 intentions', () => {
@@ -126,10 +127,10 @@ describe('seedIfEmpty', () => {
     await clearAll();                       // marker-less wipe (simulates a fresh install)
     expect(await seedIfEmpty()).toBe(true);
     const second = await exportState();
-    expect(second).toEqual(first);
+    expect(dumpWithoutStamps(second)).toEqual(dumpWithoutStamps(first));
 
     const byId = (a: Entry, b: Entry) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-    expect([...second.entries].sort(byId)).toEqual(
+    expect(withoutStamps(second.entries).sort(byId)).toEqual(
       generateSeedEntries(SEED_HABITS, todayKey()).sort(byId),   // Task 4 generator
     );
     expect(second.habits.map((h) => h.id).sort())

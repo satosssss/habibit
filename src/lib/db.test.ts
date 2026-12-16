@@ -81,8 +81,9 @@ describe('HabibitDexie v1 → v2 migration (spec line 144)', () => {
     await upgraded.open();
     expect(await upgraded.habits.count()).toBe(1);            // v1 habit survives
     expect(await upgraded.entries.count()).toBe(1);           // v1 entry survives
-    expect(await upgraded.habits.get('h1')).toEqual(v1Habit); // fields intact
-    expect(await upgraded.entries.get('h1_2026-09-20')).toEqual(v1Entry);
+    // v5 backfills modifiedAt from each row's own timestamp; every other field is intact.
+    expect(await upgraded.habits.get('h1')).toEqual({ ...v1Habit, modifiedAt: v1Habit.createdAt });
+    expect(await upgraded.entries.get('h1_2026-09-20')).toEqual({ ...v1Entry, modifiedAt: v1Entry.timestamp });
 
     // 3) v2 delta: the challenges store exists and starts empty.
     expect(await upgraded.challenges.count()).toBe(0);
@@ -124,18 +125,18 @@ describe('HabibitDexie v2 → v3 migration (badges spec R3)', () => {
     await upgraded.open();
 
     // Existing data survives the upgrade untouched.
-    expect(await upgraded.habits.get('h1')).toEqual(v2Habit);
-    expect(await upgraded.entries.get('h1_2026-09-20')).toEqual(v2Entry);
-    expect(await upgraded.challenges.get('c1')).toEqual(v2Challenge);
+    expect(await upgraded.habits.get('h1')).toEqual({ ...v2Habit, modifiedAt: v2Habit.createdAt });
+    expect(await upgraded.entries.get('h1_2026-09-20')).toEqual({ ...v2Entry, modifiedAt: v2Entry.timestamp });
+    expect(await upgraded.challenges.get('c1')).toEqual({ ...v2Challenge, modifiedAt: v2Challenge.resultAt });
 
     // v3 delta: empty badges store, primary key `id`, secondary index `earnedAt`.
     expect(await upgraded.badges.count()).toBe(0);
     expect(upgraded.badges.schema.primKey.keyPath).toBe('id');
     expect(indexSources(upgraded.badges)).toEqual(['earnedAt']);
 
-    // ...and it is writable through the new version.
+    // ...and it is writable through the new version (writes are stamped by the v5 hooks).
     await upgraded.badges.put({ id: 'streak-3', earnedAt: 1 });
-    expect(await upgraded.badges.get('streak-3')).toEqual({ id: 'streak-3', earnedAt: 1 });
+    expect(await upgraded.badges.get('streak-3')).toEqual({ id: 'streak-3', earnedAt: 1, modifiedAt: expect.any(Number) });
 
     // v1/v2 structure unchanged.
     expect(indexSources(upgraded.habits)).toEqual(v2HabitIndexes);
@@ -186,9 +187,9 @@ describe('HabibitDexie v3 → v4 migration (accounts spec R2)', () => {
     const upgraded = new HabibitDexie(name);
     await upgraded.open();
 
-    expect(await upgraded.habits.get('h1')).toEqual(v3Habit);
-    expect(await upgraded.entries.get('h1_2026-09-20')).toEqual(v3Entry);
-    expect(await upgraded.badges.get('streak-3')).toEqual({ id: 'streak-3', earnedAt: 1 });
+    expect(await upgraded.habits.get('h1')).toEqual({ ...v3Habit, modifiedAt: v3Habit.createdAt });
+    expect(await upgraded.entries.get('h1_2026-09-20')).toEqual({ ...v3Entry, modifiedAt: v3Entry.timestamp });
+    expect(await upgraded.badges.get('streak-3')).toEqual({ id: 'streak-3', earnedAt: 1, modifiedAt: 1 });
 
     // v4 delta: empty profile store keyed by `id`, no secondary indexes.
     expect(await upgraded.profile.count()).toBe(0);

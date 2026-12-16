@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from './db';
 import { activeChallenges, clampLegacyEntries, clearAll, deleteHabit, evaluateBadges, evaluateChallenges, exportState, hasSeeded, importState, joinChallenge, listBadges, listChallenges, listHabits, loadDay, loadRange, markSeeded, newId, pruneOrphans, putChallenge, putEntry, putHabit, putHabits, resetToEmpty } from './repo';
 import type { Challenge, Entry, Habit } from './types';
+import { dumpWithoutStamps, withoutStamp, withoutStamps } from '@/test/stamps';
 
 const habit = (over: Partial<Habit> = {}): Habit => ({
   id: newId(), name: 'Meditate', icon: 'flower2', color: '#c026d3',
@@ -119,7 +120,7 @@ describe('entries', () => {
     await clearAll();
     expect(await hasSeeded()).toBe(false);
     await importState(dump);
-    expect(await exportState()).toEqual(dump);
+    expect(dumpWithoutStamps(await exportState())).toEqual(dumpWithoutStamps(dump));
     expect(await hasSeeded()).toBe(true); // marker claimed by the import, still export-skipped
   });
 
@@ -604,7 +605,9 @@ describe('badges (repo)', () => {
 describe('badges export/import/reset', () => {
   it('exportState includes badges', async () => {
     await db.badges.put({ id: 'streak-3', earnedAt: 123 });
-    expect((await exportState()).badges).toEqual([{ id: 'streak-3', earnedAt: 123 }]);
+    const [badge] = (await exportState()).badges;
+    expect(withoutStamp(badge)).toEqual({ id: 'streak-3', earnedAt: 123 });
+    expect(typeof badge.modifiedAt).toBe('number');
   });
 
   it('restores badges from a new-style export', async () => {
@@ -614,7 +617,7 @@ describe('badges export/import/reset', () => {
     const data = await exportState();
     await clearAll();
     await importState(data);
-    expect(await listBadges()).toEqual([{ id: 'streak-7', earnedAt: 456 }]);
+    expect(withoutStamps(await listBadges())).toEqual([{ id: 'streak-7', earnedAt: 456 }]);
   });
 
   it('clears badges when importing a legacy payload with no badges key', async () => {
@@ -628,7 +631,7 @@ describe('badges export/import/reset', () => {
       habits: [habit()], entries: [],
       badges: [{ id: 'future-badge', earnedAt: 9 }],
     });
-    expect(await listBadges()).toEqual([{ id: 'future-badge', earnedAt: 9 }]);
+    expect(withoutStamps(await listBadges())).toEqual([{ id: 'future-badge', earnedAt: 9 }]);
   });
 
   it('rejects malformed badges before writing anything', async () => {

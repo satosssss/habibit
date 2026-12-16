@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { celebrateWins } from '@/lib/challengeWin';
 import { celebrateBadges } from '@/lib/badgeUnlock';
 import { ensureDb } from '@/lib/db';
+import { requestPersistentStorage } from '@/lib/persistence';
 import { clampLegacyEntries, evaluateBadges, evaluateChallenges, pruneOrphans } from '@/lib/repo';
 import { seedIfEmpty } from '@/lib/seed';
 import { reportWriteError } from '@/lib/writeError';
@@ -46,6 +47,7 @@ export function NavShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void ensureDb().then((s) => {
       setDegraded(s === 'degraded');
+      if (s === 'ok') void requestPersistentStorage();   // best effort: keep the data through storage pressure
       void pruneOrphans().catch(reportWriteError);   // stray entries never reach stats
       void clampLegacyEntries().catch(reportWriteError);   // spec R1 §2.3 boot migration
       // Seed BEFORE evaluating: on a fresh install the seed rows carry 13 weeks

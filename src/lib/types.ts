@@ -17,6 +17,7 @@ export interface Habit {
   createdAt: number;
   difficulty?: Difficulty; // stored preference (add-habit design: form materialises 'medium')
   reminderTime?: string;   // 'HH:MM' local; empty/absent = no preferred reminder
+  modifiedAt?: number;     // epoch ms of the last local change; stamped by the db hooks (see db.ts)
 }
 
 export interface Entry {
@@ -25,6 +26,7 @@ export interface Entry {
   date: string;    // 'YYYY-MM-DD', local
   value: number;   // boolean 0|1, quantity count, timer seconds done
   timestamp: number;
+  modifiedAt?: number;     // stamped by the db hooks; the seed marker never carries one
 }
 
 export type ChallengeType = 'streak7' | 'weekend' | 'category7';
@@ -39,12 +41,14 @@ export interface Challenge {
   status: ChallengeStatus;
   startedAt: number;       // epoch ms (join time)
   resultAt?: number;       // epoch ms when won/failed/abandoned
+  modifiedAt?: number;     // stamped by the db hooks
 }
 
 /** Badges spec R3: one row per earned badge, keyed by catalog id. */
 export interface EarnedBadge {
   id: string;              // catalog id from src/lib/badges.ts
   earnedAt: number;        // epoch ms, first time the threshold was met
+  modifiedAt?: number;     // stamped by the db hooks
 }
 
 export type ActivityLevel = 'low' | 'moderate' | 'high';
@@ -103,6 +107,22 @@ export interface Profile {
   preferences: ProfilePreferences;
   skipped: boolean;
   onboardedAt: number;
-  updatedAt: number;
+  updatedAt: number;       // when the ANSWERS last changed (not touched by the suggestion cache)
   recommendations: RecommendationCache | null;
+  modifiedAt?: number;     // any change to the row at all; stamped by the db hooks
+}
+
+/** The kinds of record that can be synced; also the prefix of a tombstone key. */
+export type SyncKind = 'habit' | 'entry' | 'challenge' | 'badge' | 'profile';
+
+/**
+ * A deletion made on this device. Dexie hard-deletes rows, so without this a
+ * later sync could not tell "deleted here" from "never had it". Keyed by
+ * `${kind}:${rowId}`, so it is bounded by the number of distinct records.
+ */
+export interface Tombstone {
+  key: string;
+  kind: SyncKind;
+  rowId: string;
+  deletedAt: number;       // epoch ms
 }
