@@ -40,13 +40,11 @@ describe('ServiceWorkerRegistrar', () => {
     expect(postMessage.mock.calls[0][0]).toMatchObject({ type: 'warm-pages' });
   });
 
-  it('registers on the login page but never warms from there (nothing is signed in)', async () => {
+  it('warms from every page, /login included: a signed-out visit is a normal visit', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     window.history.pushState({}, '', '/login');
     render(<ServiceWorkerRegistrar />);
-    await waitFor(() => expect(register).toHaveBeenCalled());
-    await Promise.resolve();
-    expect(postMessage).not.toHaveBeenCalled();
+    await waitFor(() => expect(postMessage).toHaveBeenCalledTimes(1));
   });
 
   it('swallows a failed registration', async () => {

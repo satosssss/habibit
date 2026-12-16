@@ -6,8 +6,8 @@ vi.mock('next/navigation', () => ({
 
 import Page from './page';
 
-describe('/ (accounts spec D2)', () => {
-  it('redirects to /home', () => {
-    expect(() => Page()).toThrow('NEXT_REDIRECT:/home');
+describe('/ (optional sign-in spec O2)', () => {
+  it('redirects to /welcome, which sends a new visitor to onboarding and a returning one to /home', () => {
+    expect(() => Page()).toThrow('NEXT_REDIRECT:/welcome');
   });
 });

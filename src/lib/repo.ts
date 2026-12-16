@@ -210,6 +210,23 @@ export async function saveProfile(patch: ProfilePatch, now = Date.now()): Promis
   });
 }
 
+/**
+ * Optional sign-in spec O4: a profile created before anyone signed in has no
+ * account email. The first account to sign in on this device claims it. Only
+ * `accountEmail` changes; `updatedAt` (the answers' clock) and the suggestion
+ * cache are untouched. Returns whether it claimed.
+ */
+export async function claimAccountEmail(email: string): Promise<boolean> {
+  const clean = email.trim();
+  if (!clean) return false;
+  await ensureDb();
+  return db.transaction('rw', db.profile, async () => {
+    const profile = await db.profile.get(PROFILE_ID);
+    if (!profile || profile.accountEmail) return false;
+    await db.profile.update(PROFILE_ID, { accountEmail: clean });
+    return true;
+  });
+}
 export async function clearProfile(): Promise<void> {
   await ensureDb();
   await db.transaction('rw', db.profile, db.tombstones, async () => {

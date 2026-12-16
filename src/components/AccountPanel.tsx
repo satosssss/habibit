@@ -1,10 +1,9 @@
 'use client';
 
-import { LogOut, ShieldCheck, TriangleAlert } from 'lucide-react';
-import { getSession, signOut } from 'next-auth/react';
+import { LogIn, LogOut, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { getSession, signIn, signOut } from 'next-auth/react';
 import { useEffect, useState } from 'react';
-import { clearOfflinePages } from '@/lib/offlineCache';
-import { getProfile } from '@/lib/repo';
+import { claimAccountEmail, getProfile } from '@/lib/repo';
 
 interface Account {
   name?: string | null;
@@ -13,24 +12,48 @@ interface Account {
 }
 
 /**
- * Accounts spec R1/D4: shows only the three fields the session carries and the
- * switch warning. `getSession()` is a plain fetch, so this panel needs no
- * provider and degrades to "unavailable offline" rather than throwing.
+ * Accounts spec R1/D4, as amended by optional sign-in spec O3/O4. Shows only the
+ * three fields the session carries and the switch warning. Signed out, it
+ * explains that the app works without an account and offers Google sign-in.
+ * `getSession()` is a plain fetch, so this panel needs no provider and a failed
+ * read simply means "not signed in".
  */
 export function AccountPanel() {
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
   const [storedEmail, setStoredEmail] = useState<string | null>(null);
-
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     void Promise.all([getSession().catch(() => null), getProfile().catch(() => null)])
-      .then(([session, profile]) => {
+      .then(async ([session, profile]) => {
+        const user = session?.user ?? null;
+        let stored = profile?.accountEmail ?? null;
+        // O4: a profile made before anyone signed in is claimed by the first account.
+        if (user?.email && profile && !stored) {
+          if (await claimAccountEmail(user.email).catch(() => false)) stored = user.email;
+        }
         if (!alive) return;
-        setAccount(session?.user ?? null);
-        setStoredEmail(profile?.accountEmail ?? null);
+        setAccount(user);
+        setStoredEmail(stored);
       });
     return () => { alive = false; };
   }, []);
+
+  const startSignIn = async () => {
+    setError(null);
+    if (!navigator.onLine) {
+      setError("You're offline. Sign in when you're back online. Your habits are safe on this device.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await signIn('google', { callbackUrl: '/settings' });
+    } catch {
+      setBusy(false);
+      setError('Could not start Google sign-in. Check your connection and try again.');
+    }
+  };
 
   const switched = Boolean(
     account?.email && storedEmail && account.email !== storedEmail,
@@ -61,11 +84,18 @@ export function AccountPanel() {
           </div>
         </div>
       ) : (
-        <p className="text-sm text-[var(--color-subtle)]">
-          Account details are unavailable offline. You are still signed in on this device.
-        </p>
+        <div>
+          <p className="text-sm text-[var(--color-subtle)]">
+            You&apos;re using Habibit without an account. Your habits are saved on this device.
+            Signing in with Google is optional.
+          </p>
+          <button type="button" onClick={() => void startSignIn()} disabled={busy}
+                  className="mt-3 flex min-h-10 items-center gap-2 btn-glass px-4 py-2.5 text-sm font-semibold">
+            <LogIn size={15} aria-hidden /> {busy ? 'Opening Google…' : 'Sign in with Google'}
+          </button>
+          {error && <p role="alert" className="mt-2 text-xs text-red-500">{error}</p>}
+        </div>
       )}
-
       {switched && (
         <div role="status"
              className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
@@ -80,13 +110,17 @@ export function AccountPanel() {
         </div>
       )}
 
-      <button type="button" onClick={() => void clearOfflinePages().then(() => signOut({ callbackUrl: '/login' }))}
-              className="mt-3 flex min-h-10 items-center gap-2 btn-glass px-4 py-2.5 text-sm font-semibold">
-        <LogOut size={15} aria-hidden /> Sign out
-      </button>
-      <p className="mt-2 text-xs text-[var(--color-subtle)]">
-        Signing out leaves your habits on this device.
-      </p>
+      {account && (
+        <>
+          <button type="button" onClick={() => void signOut({ callbackUrl: '/login' })}
+                  className="mt-3 flex min-h-10 items-center gap-2 btn-glass px-4 py-2.5 text-sm font-semibold">
+            <LogOut size={15} aria-hidden /> Sign out
+          </button>
+          <p className="mt-2 text-xs text-[var(--color-subtle)]">
+            Signing out leaves your habits on this device.
+          </p>
+        </>
+      )}
     </section>
   );
 }
