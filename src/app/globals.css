@@ -30,6 +30,8 @@
   --color-brand: #7c5cfa;
   --color-amber: #ffa94d;
   --color-danger: #c4161c;
+  --color-inverse: #2e224a;
+  --color-on-inverse: #f7f4fc;
   --color-blush: #ffe4ee;
   --color-cream: #fff3d9;
   --hm-empty: #efe9fa;
@@ -81,6 +83,8 @@
   --color-brand: #9b82ff;
   --color-amber: #ffa94d;
   --color-danger: #ff8a80;
+  --color-inverse: #f4f0ff;
+  --color-on-inverse: #17111f;
   --color-blush: #3a2038;
   --color-cream: #3a3020;
   --hm-empty: #261c36;

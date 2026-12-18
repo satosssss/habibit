@@ -25,14 +25,15 @@ describe('tap targets ≥40px (spec R10, V5)', () => {
     );
   });
 
-  it('HabitRow steppers match at h-10', () => {
+  it('HabitRow controls are 44px (UI refresh: one primary action per row)', () => {
     const s = src('HabitRow.tsx');
-    // minus + plus are the same class — the pair must stay symmetric; the
-    // boolean check button shares the glass-pill class and is h-10 too
-    expect(count(s, 'grid h-10 w-10 shrink-0 place-items-center rounded-full glass-pill')).toBe(3);
-    expect(s).not.toContain('grid h-8 w-8 shrink-0 place-items-center rounded-full glass-pill');
+    // check circle (open + done) and the quiet timer button are h-11 w-11; the +1 is a btn-primary pill
+    expect(count(s, 'grid h-11 w-11 shrink-0 place-items-center rounded-full')).toBe(3);
+    expect(s).toContain('btn-primary h-11 w-11 shrink-0');
+    expect(s).toContain('btn-primary shrink-0 px-5 py-2.5');
+    expect(s).toContain('min-h-11');                       // the exact-value count area
+    expect(s).not.toMatch(/h-(8|9|10) w-(8|9|10)/);        // nothing smaller survives
   });
-
   it('DateStrip: selected h-11, enabled past h-10, disabled future exempt at h-8', () => {
     const s = src('DateStrip.tsx');
     expect(s).toContain("'h-11 w-11 bg-[var(--color-accent)]");

@@ -140,6 +140,11 @@ describe('UI refresh contrast — WCAG AA on the real tokens', () => {
         use();
         expect(contrast(token('--color-danger'), token('--color-blush'))).toBeGreaterThanOrEqual(4.5);
       });
+      it('the inverse snackbar text clears 4.5:1 on the inverse fill, and the fill stands apart from the page', () => {
+        use();
+        expect(contrast(token('--color-on-inverse'), token('--color-inverse'))).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(token('--color-inverse'), token('--color-bg'))).toBeGreaterThanOrEqual(7);
+      });
       it('accent-ink (links, active tab text) clears 4.5:1 on the page and on cards', () => {
         use();
         expect(contrast(token('--color-accent-ink'), token('--color-bg'))).toBeGreaterThanOrEqual(4.5);

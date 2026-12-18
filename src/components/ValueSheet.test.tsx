@@ -92,4 +92,94 @@ describe('ValueSheet (spec R4)', () => {
     open();
     expect(input()).toHaveClass('text-base');
   });
+  describe('big number, steppers and quick amounts (UI refresh)', () => {
+    const more = () => screen.getByRole('button', { name: 'Increase by one' });
+    const less = () => screen.getByRole('button', { name: 'Decrease by one' });
+    it('shows the current number large, out of the target', () => {
+      open({}, 3);
+      const readout = screen.getByTestId('value-readout');
+      expect(readout).toHaveTextContent('3');
+      expect(readout).toHaveTextContent('/ 8 cups');
+      expect(readout.className).toContain('text-4xl');
+    });
+    it('the readout follows what is typed', () => {
+      open({}, 3);
+      fireEvent.change(input(), { target: { value: '6' } });
+      expect(screen.getByTestId('value-readout')).toHaveTextContent('6');
+    });
+    it('plus and minus change the draft by one without saving', () => {
+      const { onSave } = open({}, 3);
+      fireEvent.click(more());
+      expect(input()).toHaveValue(4);
+      fireEvent.click(less());
+      fireEvent.click(less());
+      expect(input()).toHaveValue(2);
+      expect(onSave).not.toHaveBeenCalled();
+    });
+    it('stops at zero and at the target, and says so by disabling the button', () => {
+      open({}, 0);
+      expect(less()).toBeDisabled();
+      fireEvent.change(input(), { target: { value: '8' } });
+      expect(more()).toBeDisabled();
+      expect(less()).toBeEnabled();
+    });
+    it('plus from an empty field starts at one; minus is disabled there because empty counts as zero', () => {
+      open({}, 3);
+      fireEvent.change(input(), { target: { value: '' } });
+      expect(less()).toBeDisabled();
+      fireEvent.click(less());
+      expect(input()).toHaveValue(null);                      // untouched
+      fireEvent.click(more());
+      expect(input()).toHaveValue(1);
+    });
+    it('a stepper clears a shown error and lands on the nearest valid number below an out-of-range one', () => {
+      open({}, 3);
+      fireEvent.change(input(), { target: { value: '11' } });
+      save();
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.click(less());
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(input()).toHaveValue(8);                         // 11 - 1 = 10, clamped to the target
+    });
+    it('a fractional draft steps from its whole part', () => {
+      open({}, 0);
+      fireEvent.change(input(), { target: { value: '2.7' } });
+      fireEvent.click(more());
+      expect(input()).toHaveValue(3);
+    });
+    it('quick amounts fill the draft, and only Save writes it', () => {
+      const { onSave } = open({}, 3);
+      fireEvent.click(screen.getByRole('button', { name: 'Full' }));
+      expect(input()).toHaveValue(8);
+      expect(onSave).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Half' }));
+      expect(input()).toHaveValue(4);
+      fireEvent.click(screen.getByRole('button', { name: 'None' }));
+      expect(input()).toHaveValue(0);
+      fireEvent.click(screen.getByRole('button', { name: 'Full' }));
+      save();
+      expect(onSave).toHaveBeenCalledWith(8);
+    });
+    it('marks the quick amount that matches the draft as pressed', () => {
+      open({}, 8);
+      expect(screen.getByRole('button', { name: 'Full' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'false');
+    });
+    it('hides Half when it would duplicate None or Full', () => {
+      open({ target: 1, unit: 'time' }, 0);
+      expect(screen.queryByRole('button', { name: 'Half' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Full' })).toBeInTheDocument();
+    });
+    it('keeps the input uniquely labelled "Amount" and every control a 44px target', () => {
+      open({}, 3);
+      expect(screen.getAllByLabelText(/amount/i)).toHaveLength(1);
+      for (const button of [more(), less(), screen.getByRole('button', { name: 'Full' })]) {
+        expect(/h-12 w-12|chip/.test(button.className)).toBe(true);
+      }
+    });
+    it('the readout is decorative: the input is the accessible control', () => {
+      open({}, 3);
+      expect(screen.getByTestId('value-readout')).toHaveAttribute('aria-hidden', 'true');
+    });
+  });
 });
