@@ -45,7 +45,7 @@ export function ValueSheet({
           />
         </label>
         <p className="mb-3 text-xs text-[var(--color-subtle)]">{`Maximum ${habit.target}${unit}.`}</p>
-        {error && <p role="alert" className="mb-3 text-xs text-red-500">{error}</p>}
+        {error && <p role="alert" className="mb-3 text-xs text-[var(--color-danger)]">{error}</p>}
         <button type="submit"
                 className="btn-primary w-full">
           Save

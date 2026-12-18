@@ -100,7 +100,7 @@ export function HabitList({
                       <Pencil size={15} aria-hidden />
                     </button>
                     <button type="button" aria-label={`Delete ${habit.name}`} onClick={() => setPendingDelete(habit.id)}
-                            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-red-500 hover:bg-red-500/10">
+                            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[var(--color-danger)] hover:bg-red-500/10">
                       <Trash2 size={15} aria-hidden />
                     </button>
                   </li>

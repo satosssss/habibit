@@ -161,7 +161,7 @@ export function HomeScreen({ date = todayKey() }: { date?: string }) {
         </h1>
         <div className="ml-auto flex items-center gap-3">
           <span data-testid="header-streak" className="flex items-center gap-1 text-sm font-bold">
-            <Flame size={18} className="text-[#f97316]" fill="#f97316" aria-hidden /> {overallStreak}
+            <Flame size={18} className="text-[var(--color-amber)]" fill="currentColor" aria-hidden /> {overallStreak}
           </span>
           <button type="button" aria-label="Add habit" onClick={() => router.push('/add-habit')}
                   className="grid h-10 w-10 place-items-center rounded-full bg-[var(--color-muted)]">

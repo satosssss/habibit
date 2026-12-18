@@ -77,7 +77,7 @@ export function LoginScreen() {
           </button>
 
           {error && (
-            <p role="alert" className="mt-3 text-center text-xs text-red-500">
+            <p role="alert" className="mt-3 text-center text-xs text-[var(--color-danger)]">
               {error}
             </p>
           )}

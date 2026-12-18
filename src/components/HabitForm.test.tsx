@@ -331,4 +331,28 @@ describe('HabitForm', () => {
     expect(container.querySelector('input.focus\\:border-\\[var\\(--color-accent\\)\\]')).toBeNull(); // focus utility gone
     expect(screen.getByRole('button', { name: /save habit/i }).className).toContain('btn-primary');
   });
+  it('numbers the four sections 01-04 without changing their accessible names (UI refresh)', () => {
+    const { container } = render(<HabitForm habit={habit} open onSave={vi.fn()} onClose={vi.fn()} />);
+    const legends = [...container.querySelectorAll('legend[id^="section-"]')];
+    expect(legends.map((l) => l.querySelector('[aria-hidden="true"]')?.textContent)).toEqual(['01', '02', '03', '04']);
+    for (const section of ['Identity', 'Look', 'Schedule', 'Details']) {
+      expect(screen.getByRole('group', { name: section })).toBeInTheDocument();   // numeral is aria-hidden
+    }
+  });
+  it('renders every choice as a chip whose look follows aria-pressed', () => {
+    render(<HabitForm habit={habit} open onSave={vi.fn()} onClose={vi.fn()} />);
+    const choices = [
+      screen.getByRole('button', { name: 'Type timer' }),
+      screen.getByRole('button', { name: 'Difficulty medium' }),
+      screen.getByRole('button', { name: 'Mon' }),
+      screen.getByRole('button', { name: 'Icon flower2' }),
+    ];
+    for (const choice of choices) {
+      expect(choice.className).toContain('chip');
+      expect(choice).toHaveAttribute('aria-pressed');
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Type boolean' }));
+    expect(screen.getByRole('button', { name: 'Type boolean' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Type timer' })).toHaveAttribute('aria-pressed', 'false');
+  });
 });

@@ -14,15 +14,15 @@ const TIMER_SURFACE = { fg: '#f5f5f7' };
 // literal is the :root fallback.
 const themedFg = (): string =>
   typeof document === 'undefined'
-    ? 'rgba(20, 16, 12, 0.90)'
+    ? '#2e224a'
     : getComputedStyle(document.documentElement).getPropertyValue('--color-fg').trim()
-      || 'rgba(20, 16, 12, 0.90)';
+      || '#2e224a';
 
 // Centered-dialog classes per breakpoint: other consumers keep the original
 // md (768px) default; the timer modal asks for lg (1024px, spec §6).
 const CENTER = {
-  md: { wrap: 'md:items-center', panel: 'md:max-w-lg md:rounded-[28px]' },
-  lg: { wrap: 'lg:items-center', panel: 'lg:max-w-lg lg:rounded-[28px]' },
+  md: { wrap: 'md:items-center', panel: 'md:max-w-lg md:rounded-[24px]' },
+  lg: { wrap: 'lg:items-center', panel: 'lg:max-w-lg lg:rounded-[24px]' },
 } as const;
 
 export function Sheet({
@@ -92,7 +92,7 @@ export function Sheet({
       <div data-sheet-backdrop className={`absolute inset-0 ${dark ? 'bg-black/75' : 'bg-black/50'} backdrop-blur-sm`}
             onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={panelRef}
-           className={`relative z-10 glass-heavy max-h-[92dvh] w-full overflow-y-auto rounded-t-[28px] rounded-b-none p-5 ${center.panel}`}
+           className={`relative z-10 glass-heavy max-h-[92dvh] w-full overflow-y-auto rounded-t-[24px] rounded-b-none p-5 ${center.panel}`}
            style={{ color }}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold">{title}</h2>

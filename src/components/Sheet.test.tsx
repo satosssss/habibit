@@ -77,7 +77,7 @@ describe('Sheet', () => {
       const panel = screen.getByRole('dialog');
       expect(panel.className).toContain('glass-heavy');
       expect(panel.style.background).toBe('');                          // surface comes from the class
-      expect(panel.style.color).toBe('rgba(255, 248, 240, 0.95)');      // --color-fg (dark)
+      expect(panel.style.color).toBe('rgb(244, 240, 255)');             // --color-fg (dark), cssstyle-serialized
     });
 
     it('frosts the light panel with themed text and no inline surface', () => {
@@ -86,7 +86,7 @@ describe('Sheet', () => {
       const panel = screen.getByRole('dialog');
       expect(panel.className).toContain('glass-heavy');
       expect(panel.style.background).toBe('');
-      expect(panel.style.color).toBe('rgba(20, 16, 12, 0.9)');          // --color-fg (light), cssstyle-serialized
+      expect(panel.style.color).toBe('rgb(46, 34, 74)');                // --color-fg (light), cssstyle-serialized
     });
 
     it('keeps the timer sheet dark in light theme via the heavy scrim (spec §6)', () => {

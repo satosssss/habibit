@@ -29,7 +29,7 @@ export function BadgeToast() {
           <Icon size={22} strokeWidth={2.5} />
         </span>
         <p role="status" aria-live="polite" aria-atomic="true" className="min-w-0">
-          <span className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
+          <span className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--color-subtle)]">
             Badge unlocked
           </span>
           <span className="block truncate text-sm font-semibold text-[var(--color-fg)]">
@@ -38,7 +38,7 @@ export function BadgeToast() {
         </p>
         <button type="button" onClick={dismissBadgeUnlock}
                 aria-label="Dismiss badge notification"
-                className="grid size-11 shrink-0 place-items-center rounded-xl text-[var(--color-muted)] hover:bg-[var(--glass-bg-hover)] hover:text-[var(--color-muted-hover)]">
+                className="grid size-11 shrink-0 place-items-center rounded-xl text-[var(--color-subtle)] hover:bg-[var(--color-muted)] hover:text-[var(--color-fg)]">
           <X size={18} aria-hidden />
         </button>
         <span aria-hidden

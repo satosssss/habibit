@@ -71,7 +71,7 @@ export function DataPanel() {
                onChange={(e) => void importJson(e.target.files?.[0])} />
 
         <button type="button" onClick={() => setConfirmReset(true)}
-                className="flex items-center gap-2 btn-glass border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-500">
+                className="flex items-center gap-2 btn-glass border border-red-300 px-4 py-2.5 text-sm font-semibold text-[var(--color-danger)]">
           <RotateCcw size={15} aria-hidden /> Reset data
         </button>
       </div>
@@ -90,7 +90,7 @@ export function DataPanel() {
 
       {message && (
         <p role={message.kind === 'error' ? 'alert' : 'status'}
-           className={`mt-3 text-sm ${message.kind === 'error' ? 'text-red-500' : 'text-[var(--color-subtle)]'}`}>
+           className={`mt-3 text-sm ${message.kind === 'error' ? 'text-[var(--color-danger)]' : 'text-[var(--color-subtle)]'}`}>
           {message.text}
         </p>
       )}

@@ -21,8 +21,8 @@ export function StreakStrip({ habits, entries, today }: { habits: Habit[]; entri
   const label = 'text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]';
 
   return (
-    <section aria-label="Streak summaries" className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <div className="glass-card p-4">
+    <section aria-label="Streak summaries" className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="glass-card col-span-2 p-4 sm:col-span-1">
         <p className={label}>Best streak</p>
         {best > 0 && bestHabit ? (
           <div className="mt-1 flex items-center justify-between gap-2">
@@ -42,17 +42,17 @@ export function StreakStrip({ habits, entries, today }: { habits: Habit[]; entri
 
       <div className="glass-card p-4">
         <p className={label}>On a streak</p>
-        <p className="mt-1 text-lg font-extrabold">{onStreak} of {habits.length} habits on a streak</p>
+        <p className="mt-1 text-base font-extrabold sm:text-lg">{onStreak} of {habits.length} habits on a streak</p>
       </div>
 
       <div className="glass-card p-4">
         <p className={label}>Today</p>
         {todayStat && todayStat.scheduled > 0 ? (
-          <p className="mt-1 text-lg font-extrabold">
+          <p className="mt-1 text-base font-extrabold sm:text-lg">
             {todayStat.completed} of {todayStat.scheduled} done
           </p>
         ) : (
-          <p className="mt-1 text-lg font-extrabold">Nothing scheduled today</p>
+          <p className="mt-1 text-base font-extrabold sm:text-lg">Nothing scheduled today</p>
         )}
       </div>
     </section>

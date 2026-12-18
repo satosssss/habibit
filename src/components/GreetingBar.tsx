@@ -23,12 +23,12 @@ export function GreetingBar() {
   const avatar = avatarFor(profile.identity.avatarId);
 
   return (
-    <div className="mb-1 flex items-center gap-3 px-2">
+    <div className="mb-2 flex items-center gap-3 px-2">
       <span aria-hidden
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--color-muted)] text-lg">
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-[var(--color-edge)] bg-[var(--color-muted)] text-xl">
         {avatar.emoji}
       </span>
-      <p className="text-sm font-semibold">{greeting(profile, hour)}</p>
+      <h2 className="text-2xl font-extrabold leading-tight">{greeting(profile, hour)}</h2>
     </div>
   );
 }

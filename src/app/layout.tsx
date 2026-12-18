@@ -37,8 +37,8 @@ export const metadata: Metadata = {
 // PWA spec R8: browser chrome follows the app tokens in each theme.
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f0ebe3' },
-    { media: '(prefers-color-scheme: dark)', color: '#100d0a' },
+    { media: '(prefers-color-scheme: light)', color: '#F7F4FC' },
+    { media: '(prefers-color-scheme: dark)', color: '#17111F' },
   ],
 };
 

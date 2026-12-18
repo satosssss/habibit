@@ -180,7 +180,7 @@ export function OnboardingScreen() {
             </button>
           </div>
 
-          {error && <p role="alert" className="mt-3 text-sm text-red-500">{error}</p>}
+          {error && <p role="alert" className="mt-3 text-sm text-[var(--color-danger)]">{error}</p>}
 
           <button type="button" onClick={() => router.replace('/home')}
                   className="mt-6 inline-flex min-h-10 items-center gap-2 btn-glass px-4 py-2.5 text-sm font-semibold">
@@ -465,7 +465,7 @@ export function OnboardingScreen() {
           </div>
         )}
 
-        {error && <p role="alert" className="mt-4 text-sm text-red-500">{error}</p>}
+        {error && <p role="alert" className="mt-4 text-sm text-[var(--color-danger)]">{error}</p>}
 
         <div className="mt-6 flex flex-wrap items-center gap-2">
           {step > 0 && (

@@ -42,7 +42,7 @@ export function ChallengeWinOverlay() {
     <div role="status" aria-live="polite" data-testid="challenge-win"
          className="pointer-events-none fixed inset-0 z-[70] grid place-items-center bg-black/50 p-4 backdrop-blur-sm">
       <div data-testid="challenge-win-card"
-           className="glass-heavy pointer-events-auto w-full max-w-sm rounded-[28px] p-8 text-center motion-safe:animate-[toast-in_200ms_ease-out]">
+           className="glass-heavy pointer-events-auto w-full max-w-sm rounded-[24px] p-8 text-center motion-safe:animate-[toast-in_200ms_ease-out]">
         <Trophy size={44} className="mx-auto mb-3 text-[var(--color-accent)]" aria-hidden />
         <h2 className="mb-1 text-xl font-extrabold">Challenge complete!</h2>
         <p className="mb-1 text-sm font-semibold text-[var(--color-fg)]">

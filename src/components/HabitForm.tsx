@@ -106,7 +106,7 @@ export function HabitForm({
         {/* Add-habit design: four labelled sections. Explicit aria-labelledby
             keeps each group's accessible name deterministic (nested legends). */}
         <fieldset aria-labelledby="section-identity" className={sectionClass}>
-          <legend id="section-identity" className={legendClass}>Identity</legend>
+          <legend id="section-identity" className={legendClass}><span aria-hidden="true" className="mr-2 text-[var(--color-accent-ink)]">01</span>Identity</legend>
           <div className="flex flex-col gap-3">
             <label data-field="name" className="block text-sm">
               <span className="mb-1 block font-semibold">Habit name</span>
@@ -115,14 +115,14 @@ export function HabitForm({
                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } }}
                      className="glass-input" />
             </label>
-            {errors.name && <p role="alert" className="text-xs text-red-500">{errors.name}</p>}
+            {errors.name && <p role="alert" className="text-xs text-[var(--color-danger)]">{errors.name}</p>}
 
             {/* Two distinct concepts (spec §4.2): category = time/context, intention = meaning/purpose. */}
             <div data-field="category">
               <Combobox label="Category" value={draft.category} options={categories}
                         listId="habit-category-list" onChange={(v) => set('category', v)} />
             </div>
-            {errors.category && <p role="alert" className="text-xs text-red-500">{errors.category}</p>}
+            {errors.category && <p role="alert" className="text-xs text-[var(--color-danger)]">{errors.category}</p>}
             <div data-field="intention">
               <Combobox label="Intention" value={draft.intention} options={intentions}
                         listId="habit-intention-list" placeholder="Type your own…"
@@ -134,10 +134,7 @@ export function HabitForm({
                   return (
                     <button key={suggestion} type="button" aria-label={suggestion}
                             aria-pressed={active} onClick={() => set('intention', suggestion)}
-                            className={`rounded-lg border px-2.5 py-1.5 text-xs ${
-                              active ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-on-accent)]'
-                                     : 'border-[var(--color-line)]'
-                            }`}>
+                            className="chip px-3 py-1.5 text-xs">
                       {active ? '✓ ' : ''}{suggestion}
                     </button>
                   );
@@ -149,12 +146,12 @@ export function HabitForm({
                 Color is derived from the intention name, so it stays consistent everywhere.
               </p>
             </div>
-            {errors.intention && <p role="alert" className="text-xs text-red-500">{errors.intention}</p>}
+            {errors.intention && <p role="alert" className="text-xs text-[var(--color-danger)]">{errors.intention}</p>}
           </div>
         </fieldset>
 
         <fieldset aria-labelledby="section-look" className={sectionClass}>
-          <legend id="section-look" className={legendClass}>Look</legend>
+          <legend id="section-look" className={legendClass}><span aria-hidden="true" className="mr-2 text-[var(--color-accent-ink)]">02</span>Look</legend>
           <div className="flex flex-col gap-3">
             <fieldset data-field="icon" className="block border-0 p-0 text-sm">
               <legend className="mb-1 block font-semibold">Icon</legend>
@@ -165,9 +162,7 @@ export function HabitForm({
                   return (
                     <button key={name} type="button" aria-label={`Icon ${name}`}
                             aria-pressed={active} onClick={() => set('icon', name)}
-                            className={`grid h-10 w-10 place-items-center rounded-xl border ${
-                              active ? 'border-[var(--color-accent)] bg-[var(--color-muted)]' : 'border-[var(--color-line)]'
-                            }`}>
+                            className="chip grid h-10 w-10 place-items-center rounded-xl">
                       <Icon size={16} aria-hidden />
                     </button>
                   );
@@ -192,7 +187,7 @@ export function HabitForm({
         </fieldset>
 
         <fieldset aria-labelledby="section-schedule" className={sectionClass}>
-          <legend id="section-schedule" className={legendClass}>Schedule</legend>
+          <legend id="section-schedule" className={legendClass}><span aria-hidden="true" className="mr-2 text-[var(--color-accent-ink)]">03</span>Schedule</legend>
           <div className="flex flex-col gap-3">
             <fieldset data-field="type" className="block border-0 p-0 text-sm">
               <legend className="mb-1 block font-semibold">Type</legend>
@@ -201,11 +196,7 @@ export function HabitForm({
                   <button key={type} type="button" aria-label={`Type ${type}`}
                           aria-pressed={draft.type === type}
                           onClick={() => switchType(type)}
-                          className={`flex-1 rounded-xl border px-3 py-2 text-sm capitalize ${
-                            draft.type === type
-                              ? 'border-[var(--color-accent)] bg-[var(--color-muted)]'
-                              : 'border-[var(--color-line)]'
-                          }`}>
+                          className="chip flex-1 px-3 py-2 text-sm capitalize">
                     {type}
                   </button>
                 ))}
@@ -226,7 +217,7 @@ export function HabitForm({
                              : Number(e.target.value))}
                          className="glass-input" />
                 </label>
-                {errors.target && <p role="alert" className="text-xs text-red-500">{errors.target}</p>}
+                {errors.target && <p role="alert" className="text-xs text-[var(--color-danger)]">{errors.target}</p>}
               </>
             )}
 
@@ -251,10 +242,7 @@ export function HabitForm({
                   return (
                     <button key={preset.label} type="button" aria-label={preset.label}
                             aria-pressed={active} onClick={() => set('frequency', [...preset.days])}
-                            className={`rounded-lg border px-2.5 py-1.5 text-xs ${
-                              active ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-on-accent)]'
-                                     : 'border-[var(--color-line)]'
-                            }`}>
+                            className="chip px-3 py-1.5 text-xs">
                       {preset.label}
                     </button>
                   );
@@ -268,22 +256,19 @@ export function HabitForm({
                             onClick={() => set('frequency',
                               active ? draft.frequency.filter((d) => d !== index)
                                      : [...draft.frequency, index].sort((a, b) => a - b))}
-                            className={`rounded-lg border px-2.5 py-1.5 text-xs ${
-                              active ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-on-accent)]'
-                                     : 'border-[var(--color-line)]'
-                            }`}>
+                            className="chip px-3 py-1.5 text-xs">
                       {day}
                     </button>
                   );
                 })}
               </div>
-              {errors.frequency && <p role="alert" className="text-xs text-red-500">{errors.frequency}</p>}
+              {errors.frequency && <p role="alert" className="text-xs text-[var(--color-danger)]">{errors.frequency}</p>}
             </fieldset>
           </div>
         </fieldset>
 
         <fieldset aria-labelledby="section-details" className={sectionClass}>
-          <legend id="section-details" className={legendClass}>Details</legend>
+          <legend id="section-details" className={legendClass}><span aria-hidden="true" className="mr-2 text-[var(--color-accent-ink)]">04</span>Details</legend>
           <div className="flex flex-col gap-3">
             <label data-field="reminder-time" className="block text-sm">
               <span className="mb-1 block font-semibold">Preferred reminder time</span>
@@ -292,7 +277,7 @@ export function HabitForm({
                      onChange={(e) => set('reminderTime', e.target.value)}
                      className="glass-input" />
             </label>
-            {errors.reminderTime && <p role="alert" className="text-xs text-red-500">{errors.reminderTime}</p>}
+            {errors.reminderTime && <p role="alert" className="text-xs text-[var(--color-danger)]">{errors.reminderTime}</p>}
 
             <fieldset data-field="difficulty" className="block border-0 p-0 text-sm">
               <legend className="mb-1 block font-semibold">Difficulty</legend>
@@ -301,11 +286,7 @@ export function HabitForm({
                   <button key={level} type="button" aria-label={`Difficulty ${level}`}
                           aria-pressed={draft.difficulty === level}
                           onClick={() => set('difficulty', level)}
-                          className={`flex-1 rounded-xl border px-3 py-2.5 text-sm capitalize ${
-                            draft.difficulty === level
-                              ? 'border-[var(--color-accent)] bg-[var(--color-muted)]'
-                              : 'border-[var(--color-line)]'
-                          }`}>
+                          className="chip flex-1 px-3 py-2.5 text-sm capitalize">
                     {level}
                   </button>
                 ))}

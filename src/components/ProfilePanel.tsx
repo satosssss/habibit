@@ -106,7 +106,7 @@ export function ProfilePanel() {
                   ))}
                 </div>
               </div>
-              {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+              {error && <p role="alert" className="text-sm text-[var(--color-danger)]">{error}</p>}
               <div className="flex gap-2">
                 <button type="button" disabled={saving} onClick={() => void save()}
                         className="flex min-h-10 items-center gap-2 btn-primary px-4 py-2.5 text-sm">

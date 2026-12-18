@@ -70,7 +70,7 @@ export function BadgesSection({ habits, entries, today }: {
                   </span>
                   <div className="min-w-0">
                     <p className={`break-words text-sm font-semibold ${
-                      earnedAt ? 'text-[var(--color-fg)]' : 'text-[var(--color-muted)]'
+                      earnedAt ? 'text-[var(--color-fg)]' : 'text-[var(--color-subtle)]'
                     }`}>
                       {def.title}
                     </p>

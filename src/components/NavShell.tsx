@@ -86,7 +86,7 @@ export function NavShell({ children }: { children: React.ReactNode }) {
           <Flame className="text-[var(--color-accent)]" size={22} aria-hidden />
         </div>
         <Link href="/add-habit" title="Add habit" aria-label="Add habit"
-              className="mb-3 flex items-center justify-center gap-2 rounded-2xl bg-[var(--color-accent)] px-3 py-2.5 text-sm font-semibold text-[var(--color-on-accent)] xl:justify-start">
+              className="btn-primary mb-4 gap-2 px-3 text-sm xl:justify-start">
           <Plus size={18} aria-hidden />
           <span className="hidden xl:inline">Add habit</span>
         </Link>
@@ -115,19 +115,21 @@ export function NavShell({ children }: { children: React.ReactNode }) {
         {children}
         {showFab && (
           <Link href="/add-habit" aria-label="Add a habit"
-                className="fixed bottom-24 right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-lg transition-transform active:scale-95 md:hidden">
+                className="fixed bottom-24 right-4 z-40 grid h-14 w-14 place-items-center rounded-full border-2 border-[var(--color-shadow-ink)] bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-[0_4px_0_var(--color-shadow-ink)] transition-transform active:translate-y-[3px] active:shadow-[0_1px_0_var(--color-shadow-ink)] md:hidden">
             <Plus size={22} aria-hidden />
           </Link>
         )}
       </div>
 
-      {/* Mobile bottom tab bar */}
+      {/* Phone: floating pill (UI refresh). Same five tabs and labels as before. */}
       <nav aria-label="Primary"
-           className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[var(--color-line)] md:hidden glass-nav">
+           className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-1 rounded-full border-2 border-[var(--color-edge)] p-1.5 shadow-[0_4px_0_var(--color-shadow-ink)] md:hidden glass-nav">
         {TABS.map(({ href, label, Icon }) => (
           <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined}
-                className={`flex flex-1 flex-col items-center gap-1 py-3 text-[11px] font-medium ${
-                  isActive(href) ? 'text-[var(--color-accent-ink)]' : 'text-[var(--color-subtle)]'
+                className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[11px] font-semibold transition-colors ${
+                  isActive(href)
+                    ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
+                    : 'text-[var(--color-subtle)]'
                 }`}>
             <Icon size={20} aria-hidden />
             {label}

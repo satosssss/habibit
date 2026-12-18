@@ -43,7 +43,8 @@ describe('tap targets ≥40px (spec R10, V5)', () => {
 
   it('HabitForm pickers are h-10', () => {
     const s = src('HabitForm.tsx');
-    expect(s).toContain('grid h-10 w-10 place-items-center rounded-xl border');
+    // icon picker: .chip enforces a 44px minimum (see globals.css), h-10 w-10 is its floor
+    expect(s).toContain('chip grid h-10 w-10 place-items-center rounded-xl');
     expect(s).toContain('h-10 w-10 rounded-full border-2');
   });
 

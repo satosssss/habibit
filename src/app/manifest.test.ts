@@ -9,8 +9,8 @@ describe('PWA manifest (account spec R8)', () => {
     expect(data.start_url).toBe('/home');
     expect(data.scope).toBe('/');
     expect(data.display).toBe('standalone');
-    expect(data.background_color).toBe('#f0ebe3');
-    expect(data.theme_color).toBe('#f59e0b');
+    expect(data.background_color).toBe('#F7F4FC');
+    expect(data.theme_color).toBe('#7C5CFA');
   });
 
   it('ships 192, 512 and a maskable icon', () => {
