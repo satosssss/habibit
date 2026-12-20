@@ -34,12 +34,10 @@ describe('tap targets ≥40px (spec R10, V5)', () => {
     expect(s).toContain('min-h-11');                       // the exact-value count area
     expect(s).not.toMatch(/h-(8|9|10) w-(8|9|10)/);        // nothing smaller survives
   });
-  it('DateStrip: selected h-11, enabled past h-10, disabled future exempt at h-8', () => {
+  it('DateStrip: every day is one square with a 44px minimum, selected or not (UI refresh)', () => {
     const s = src('DateStrip.tsx');
-    expect(s).toContain("'h-11 w-11 bg-[var(--color-accent)]");
-    expect(s).toContain("'h-10 w-10 bg-[var(--color-accent)]");
-    expect(s).toContain("'h-8 w-8 text-[var(--color-subtle)]");
-    expect(s).not.toContain("'h-8 w-8 bg-"); // no enabled accent cell under 40px
+    expect(s).toContain("const SQUARE = 'aspect-square min-h-11 w-full max-w-14 rounded-2xl'");
+    expect(s).not.toMatch(/h-(8|9|10) w-(8|9|10)/);       // no smaller cell survives
   });
 
   it('HabitForm pickers are h-10', () => {

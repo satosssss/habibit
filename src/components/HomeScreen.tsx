@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { generateCoachInsights } from '@/lib/coach';
 import { loadRange, listHabits } from '@/lib/repo';
-import { todayKey } from '@/lib/dates';
+import { stripDays, todayKey } from '@/lib/dates';
 import { allTimeStart, buildDayStats, currentStreak } from '@/lib/stats';
 import { habitStreaks } from '@/lib/streaks';
 import { toggleValue } from '@/lib/values';
@@ -16,7 +16,7 @@ import type { Habit } from '@/lib/types';
 import { CategorySection } from './CategorySection';
 import { ActiveChallengesStrip } from './ActiveChallengesStrip';
 import { CoachCard } from './CoachCard';
-import { DateStrip } from './DateStrip';
+import { DateStrip, type DayCount } from './DateStrip';
 import { GreetingBar } from './GreetingBar';
 import { MenuDrawer } from './MenuDrawer';
 import { RecommendationsSection } from './RecommendationsSection';
@@ -73,7 +73,10 @@ export function HomeScreen({ date = todayKey() }: { date?: string }) {
   // load this is the fixed early constant; liveQuery re-subscribes when the
   // earliest createdAt year refines it.
   const rangeStart = allTimeStart(habits ?? []);
-  const entries = useLiveQuery(() => loadRange(rangeStart, date), [rangeStart, date]);
+  // Through today as well as the viewed day: the week strip shows every day's
+  // progress, including the days after the one being browsed.
+  const entriesTo = date > today ? date : today;
+  const entries = useLiveQuery(() => loadRange(rangeStart, entriesTo), [rangeStart, entriesTo]);
   const groups = useMemo(() => {
     const list = habits ?? [];
     const map = new Map<string, Habit[]>();
@@ -93,6 +96,19 @@ export function HomeScreen({ date = todayKey() }: { date?: string }) {
     return map;
   }, [entries, date]);
 
+  // Per-day counts for the strip's progress outline: scheduled habits and how
+  // many of them are done, from the same rules as every other rate in the app.
+  const stripProgress = useMemo(() => {
+    if (!habits || !entries) return undefined;
+    const days = stripDays(today);
+    const stats = buildDayStats(habits, entries, { from: days[0], to: days[days.length - 1] });
+    const out: Record<string, DayCount> = {};
+    for (const day of days) {
+      const stat = stats.get(day);
+      out[day] = { completed: stat?.completed ?? 0, scheduled: stat?.scheduled ?? 0 };
+    }
+    return out;
+  }, [habits, entries, today]);
   const streaks = useMemo(
     () => habitStreaks(habits ?? [], entries ?? [], date),
     [habits, entries, date],
@@ -162,7 +178,7 @@ export function HomeScreen({ date = todayKey() }: { date?: string }) {
 
       <GreetingBar />
 
-      <DateStrip selected={date} today={today}
+      <DateStrip selected={date} today={today} progress={stripProgress}
                  onSelect={(key) => router.push(key === today ? '/home' : `/today/${key}`)} />
 
       {habits !== undefined && entries !== undefined && habits.length > 0 && (
