@@ -8,7 +8,7 @@ import { emptyProfile, mergeProfile, normalizeProfile, PROFILE_ID, type ProfileP
 import type { PromptHistory } from './recommendPrompt';
 import { allTimeStart } from './stats';
 import type {
-  Challenge, ChallengeType, EarnedBadge, Entry, Habit, Profile, RecommendationCache, SyncKind,
+  Challenge, ChallengeType, EarnedBadge, Entry, Habit, Pause, Profile, RecommendationCache, SyncKind,
 } from './types';
 import { clampedValue } from './values';
 
@@ -83,6 +83,24 @@ export async function setHabitArchived(id: string, archived: boolean, today: str
     const next = archived ? archivedHabit(habit, today) : restoredHabit(habit, today);
     if (next === habit) return false;
     await db.habits.put(next);
+    return true;
+  });
+}
+/**
+ * Archive Undo: puts a habit's pauses back the way they were before ONE
+ * archive or restore, but only while it still holds the pauses that change
+ * wrote. Anything else about the habit (a rename in between) is left alone.
+ */
+export async function restorePauses(
+  id: string, expected: Pause[] | undefined, previous: Pause[] | undefined,
+): Promise<boolean> {
+  await ensureDb();
+  return db.transaction('rw', db.habits, async () => {
+    const habit = await db.habits.get(id);
+    if (!habit || JSON.stringify(habit.pauses ?? null) !== JSON.stringify(expected ?? null)) return false;
+    const { pauses: _drop, ...rest } = habit;
+    void _drop;
+    await db.habits.put(previous && previous.length > 0 ? { ...rest, pauses: previous } : rest);
     return true;
   });
 }

@@ -57,17 +57,17 @@ describe('tap targets ≥40px (spec R10, V5)', () => {
     expect(count(src('YearNav.tsx'), 'grid h-10 w-10 place-items-center rounded-full disabled:opacity-30')).toBe(2);
   });
 
-  it('HabitList row actions are all h-10', () => {
-    // move up / move down / edit / delete — the non-interactive swatch span stays h-8
+  it('HabitList row actions are 44px (Edit, Archive, Restore, Delete, Cancel, move up and down)', () => {
     const s = src('HabitList.tsx');
-    expect(count(s, 'grid h-10 w-10 shrink-0 place-items-center rounded-full')).toBe(4);
-    // 375px row space: tighter gap so the 40px buttons never flex-squeeze (was 38px wide)
-    expect(s).toContain('gap-2 glass-row px-3');
+    expect(s).toContain("const ACTION = 'btn-glass min-h-11 px-4 py-2 text-sm'");   // every labelled action
+    expect(count(s, 'chip h-11 w-11')).toBe(2);                                      // move up, move down
+    expect(s).toContain('min-h-11 rounded-full border-2');                           // Yes, delete
+    expect(s).not.toMatch(/h-(8|9|10) w-(8|9|10) shrink-0 place-items-center rounded-full hover/);
   });
 
   it('Settings button rows are ≥40px tall', () => {
-    // New habit was py-1.5 (32px); both theme segments were py-2 (36px)
-    expect(src('HabitsPanel.tsx')).toContain('px-3 py-2.5 text-sm font-semibold text-[var(--color-on-accent)]');
+    // New habit is a btn-primary pill (py-2.5 + 24px line = 44px); both theme segments were py-2 (36px)
+    expect(src('HabitsPanel.tsx')).toContain('btn-primary ml-auto gap-1.5 px-5 py-2.5 text-sm');
     expect(src('ThemePanel.tsx')).toContain('rounded-xl px-4 py-2.5 text-sm font-semibold capitalize');
     expect(src('MenuDrawer.tsx')).toContain('rounded-xl px-4 py-2.5 text-sm font-semibold capitalize');
   });

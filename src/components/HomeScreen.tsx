@@ -5,16 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { generateCoachInsights } from '@/lib/coach';
-import { celebrateWins } from '@/lib/challengeWin';
-import { celebrateBadges } from '@/lib/badgeUnlock';
-import { evaluateBadges, evaluateChallenges, loadRange, listHabits, putEntry, undoEntry } from '@/lib/repo';
+import { loadRange, listHabits } from '@/lib/repo';
 import { todayKey } from '@/lib/dates';
 import { allTimeStart, buildDayStats, currentStreak } from '@/lib/stats';
-import { reportWriteError } from '@/lib/writeError';
 import { habitStreaks } from '@/lib/streaks';
-import { clampedValue, toggleValue } from '@/lib/values';
-import { showUndoToast } from '@/lib/completionToast';
-import { isCompleted } from '@/lib/stats';
+import { toggleValue } from '@/lib/values';
+import { writeHabitValue } from '@/lib/habitWrite';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import type { Habit } from '@/lib/types';
 import { CategorySection } from './CategorySection';
@@ -115,35 +111,11 @@ export function HomeScreen({ date = todayKey() }: { date?: string }) {
     [habits, entries, date, today],
   );
 
-  const setValue = useCallback(async (habit: Habit, value: number) => {
-    const prior = values[habit.id];                 // undefined = no entry yet (restored as "no entry")
-    const before = prior ?? 0;
-    const after = clampedValue(habit, value);       // what putEntry will actually store
-    try {
-      await putEntry(habit.id, date, value);   // putEntry owns the clamp (R1)
-      if (prior === after) return;                  // nothing changed: nothing to celebrate or undo
-      // One toast slot: a completion celebrates (and keeps the A2 wording), any
-      // other change says what the count is now. Both offer Undo, which puts the
-      // entry back exactly as it was and refuses if anything touched it since.
-      const undo = () => {
-        void undoEntry(habit.id, date, after, prior).catch(reportWriteError);
-      };
-      const unit = habit.unit ? ` ${habit.unit}` : '';
-      if (!isCompleted(habit, before) && isCompleted(habit, after)) {
-        showUndoToast(`Nice work — ${habit.name} is done!`, undo, { celebrate: true });   // A2: only after a successful write
-      } else if (habit.type === 'quantity' && after > 0 && !isCompleted(habit, after)) {
-        showUndoToast(`${habit.name}: ${after}/${habit.target}${unit}`, undo);
-      } else {
-        showUndoToast(`${habit.name} marked not done`, undo);
-      }
-      void evaluateChallenges()
-        .then(celebrateWins)
-        .then(() => evaluateBadges())
-        .then(celebrateBadges)
-        .catch(reportWriteError);   // wins + badges pop the moment they happen
-    }
-    catch (err) { reportWriteError(err); }           // failure → banner, never a toast
-  }, [date, values]);
+  // One shared write path with the Weekly overview: put, toast with Undo, react.
+  const setValue = useCallback(
+    (habit: Habit, value: number) => writeHabitValue(habit, date, value, values[habit.id]),
+    [date, values],
+  );
   // Spec R2: one shared completion toggle — done → 0, not-done → full target,
   // identical to NoteScreen's checkbox (toggleValue in lib/values).
   const toggle = useCallback((habit: Habit) => {

@@ -19,7 +19,7 @@ describe('HabitsScreen (slice E R3)', () => {
   it('renders the Habits heading with the management panel', async () => {
     render(<HabitsScreen />);
     expect(screen.getByRole('heading', { level: 1, name: 'Habits' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { level: 2, name: 'Habits' })).toBeInTheDocument();
+    expect(await screen.findByRole('searchbox', { name: 'Search habits' })).toBeInTheDocument();
   });
 
   it('routes New habit through the client router to /add-habit', async () => {
@@ -27,7 +27,7 @@ describe('HabitsScreen (slice E R3)', () => {
     const link = await screen.findByRole('link', { name: /new habit/i });
     expect(link).toHaveAttribute('href', '/add-habit');
     expect(link).toHaveAttribute('data-next-link');        // next/link, not a bare <a>
-    expect(link.className).toContain('text-[var(--color-on-accent)]');   // A2 color pin kept
+    expect(link.className).toContain('btn-primary');             // pink pill with the on-accent label
     expect(link.className).not.toContain('text-white');
   });
 
