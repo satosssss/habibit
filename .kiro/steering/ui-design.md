@@ -100,6 +100,15 @@ Never use color as the only signal. A completed habit also gets a check mark, a 
 - Selected = separate outer ring with an offset. Never style selection on the progress outline itself.
 - Counts come from `buildDayStats` only. Bonus off-schedule completions never push the ratio past 1.
 
+## 2e. Cycle tracker [implemented, spec `2026-12-11-cycle-tracker-design.md`]
+- Opt-in, off by default. The switch is device-local (`habibit:cycle` in localStorage), never in the profile.
+- Lives only in Calendar as a third `Cycle` option, rendered only when on. Never show cycle data on Home, Habits,
+  Insights, badges, coach, share card, export, sync or the AI route.
+- Every state has a shape: period = pink fill + droplet, predicted = blush + dashed deep-purple border, fertile = lavender
+  + dot, ovulation = lavender + egg, lower fertility = cream. Fertile and lower-fertility are always labelled "estimate",
+  with the "not birth control" note. Never call any day "safe".
+- Late periods and low moods use calm copy. No red.
+
 ## 3. Buttons, chips and interaction states [implemented]
 - Choice buttons use `.chip` (pill, 2px slate outline, 44px minimum). Selected = pink fill + plum label, driven by
   `aria-pressed`. Do not hand-write selected styles on a toggle button.
