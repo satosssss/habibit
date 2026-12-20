@@ -1,4 +1,5 @@
 import Dexie, { type Table, type Transaction } from 'dexie';
+import type { CycleDay } from './cycle';
 import type { Challenge, EarnedBadge, Entry, Habit, Profile, SyncKind, Tombstone } from './types';
 
 /** Id of the seed marker row in `entries`; it is not data and never syncs. */
@@ -32,6 +33,7 @@ export class HabibitDexie extends Dexie {
   badges!: Table<EarnedBadge, string>;
   profile!: Table<Profile, string>;
   tombstones!: Table<Tombstone, string>;
+  cycleDays!: Table<CycleDay, string>;
   constructor(name = 'habibit') {
     super(name);
     this.version(1).stores({
@@ -73,6 +75,12 @@ export class HabibitDexie extends Dexie {
       await backfill('profile', (r) => r.updatedAt);
     });
 
+    // v6 delta (cycle tracker spec): the opt-in cycle log, keyed by date. Additive
+    // only. It is device-private: not a sync kind, so it gets no modifiedAt hook
+    // and no tombstones, and export/import never touch it.
+    this.version(6).stores({
+      cycleDays: 'date',
+    });
     // Every local write stamps `modifiedAt`. Hooks live on the tables, so no
     // write path (present or future) can forget to. A write made inside
     // `applyRemote` is the exception: it keeps the timestamp the server sent.
@@ -158,7 +166,8 @@ export async function resetDb(): Promise<void> {
   await ensureDb();
   // One transaction for all clears: a failure between them must not leave
   // 0 habits plus orphaned entries (spec §11/§12 rule out partial applies).
-  await db.transaction('rw', [db.habits, db.entries, db.challenges, db.badges, db.profile, db.tombstones], async () => {
+  await db.transaction('rw', [db.habits, db.entries, db.challenges, db.badges, db.profile, db.tombstones, db.cycleDays], async () => {
+    await db.cycleDays.clear();
     await db.habits.clear();
     await db.entries.clear();
     await db.challenges.clear();

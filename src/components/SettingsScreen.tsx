@@ -1,6 +1,7 @@
 'use client';
 
 import { AccountPanel } from './AccountPanel';
+import { CyclePanel } from './CyclePanel';
 import { DataPanel } from './DataPanel';
 import { ProfilePanel } from './ProfilePanel';
 import { ThemePanel } from './ThemePanel';
@@ -12,6 +13,7 @@ export function SettingsScreen() {
       <AccountPanel />
       <ProfilePanel />
       <ThemePanel />
+      <CyclePanel />
       <DataPanel />
     </div>
   );

@@ -1,0 +1,281 @@
+import { addDays, fromKey, isValidDateKey } from './dates';
+
+/**
+ * Cycle tracker logic (spec 2026-12-11-cycle-tracker-design.md). Pure: every
+ * function takes `today`, so nothing here reads the clock or the database.
+ * Fertile and lower-fertility days are estimates, never contraception advice.
+ */
+
+export const FLOWS = ['spotting', 'light', 'medium', 'heavy'] as const;
+export type Flow = (typeof FLOWS)[number];
+export const FLOW_LABELS: Record<Flow, string> = {
+  spotting: 'Spotting', light: 'Light', medium: 'Medium', heavy: 'Heavy',
+};
+
+/** 1 Rough … 5 Great. */
+export const MOODS = [
+  { value: 5, label: 'Great' },
+  { value: 4, label: 'Good' },
+  { value: 3, label: 'Okay' },
+  { value: 2, label: 'Low' },
+  { value: 1, label: 'Rough' },
+] as const;
+export const moodLabel = (value: number): string =>
+  MOODS.find((m) => m.value === value)?.label ?? '';
+
+export const FEELINGS = [
+  'cramps', 'headache', 'tired', 'bloated', 'cravings',
+  'irritable', 'anxious', 'sad', 'calm', 'energetic',
+] as const;
+export type Feeling = (typeof FEELINGS)[number];
+export const FEELING_LABELS: Record<Feeling, string> = {
+  cramps: 'Cramps', headache: 'Headache', tired: 'Tired', bloated: 'Bloated', cravings: 'Cravings',
+  irritable: 'Irritable', anxious: 'Anxious', sad: 'Sad', calm: 'Calm', energetic: 'Energetic',
+};
+
+export interface CycleDay {
+  date: string;            // YYYY-MM-DD, primary key
+  flow?: Flow;
+  mood?: number;           // 1..5
+  tags?: string[];         // subset of FEELINGS
+  updatedAt: number;       // epoch ms, set by the repo on every write
+}
+
+export type Phase = 'period' | 'follicular' | 'fertile' | 'luteal' | 'premenstrual';
+export type MarkKind = 'period' | 'predicted' | 'fertile' | 'ovulation' | 'lower';
+export interface DayMark { kind: MarkKind; phase: Phase }
+
+export const PHASE_LABELS: Record<Phase, string> = {
+  period: 'Period',
+  follicular: 'After your period',
+  fertile: 'Fertile window (estimate)',
+  luteal: 'After ovulation',
+  premenstrual: 'Before your period',
+};
+
+export const PHASE_NOTES: Record<Phase, string> = {
+  period: 'Energy can dip and cramps are common. Rest counts.',
+  follicular: 'Many people notice energy and mood lifting in the days after a period.',
+  fertile: 'Some people feel more social or confident around ovulation.',
+  luteal: 'Mood is often steady here. Energy may start to ease.',
+  premenstrual: "Irritability, low mood, bloating or cravings are common in the days before a period. It's hormones, not you.",
+};
+
+export const DEFAULT_CYCLE = 28;
+export const DEFAULT_PERIOD = 5;
+const MIN_CYCLE = 15;
+const MAX_CYCLE = 60;
+const SAMPLES = 6;
+const LUTEAL = 14;          // ovulation is this many days before the next start
+const FERTILE_BEFORE = 5;   // fertile window: 5 days before ovulation, plus the day itself
+const PREMENSTRUAL = 5;
+const PREDICTED_CYCLES = 3;
+const MAX_PERIOD = 10;
+
+/** Whole calendar days from `a` to `b` (negative when b is earlier). DST-safe. */
+export function daysBetween(a: string, b: string): number {
+  return Math.round((fromKey(b).getTime() - fromKey(a).getTime()) / 86_400_000);
+}
+
+export const isPeriodFlow = (flow: unknown): boolean =>
+  flow === 'light' || flow === 'medium' || flow === 'heavy';
+
+interface Run { start: string; end: string }
+
+export interface CycleAnalysis {
+  /** One entry per cycle: the start and end of the period that began it. */
+  periods: Run[];
+  usualCycle: number;
+  usualPeriod: number;
+  /** How many real cycle lengths went into `usualCycle` (0 = the 28-day default). */
+  cycleSamples: number;
+  irregular: boolean;
+  lastStart: string | null;
+  nextStart: string | null;
+  /** Days past `nextStart` with no new period logged; 0 when not late. */
+  lateBy: number;
+  today: { cycleDay: number; phase: Phase | null } | null;
+  marks: Map<string, DayMark>;
+}
+
+const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
+
+/** Consecutive period days, allowing one unlogged day inside a period. */
+function periodRuns(days: CycleDay[]): Run[] {
+  const dates = [...new Set(days.filter((d) => isValidDateKey(d.date) && isPeriodFlow(d.flow)).map((d) => d.date))].sort();
+  const runs: Run[] = [];
+  for (const date of dates) {
+    const last = runs[runs.length - 1];
+    if (last && daysBetween(last.end, date) <= 2) last.end = date;
+    else runs.push({ start: date, end: date });
+  }
+  return runs;
+}
+
+/** Phase of `day` inside a cycle that ends the day before `next`, ignoring period days. */
+function phaseIn(day: string, next: string): { kind: MarkKind; phase: Phase } {
+  const ovulation = addDays(next, -LUTEAL);
+  const fertileFrom = addDays(ovulation, -FERTILE_BEFORE);
+  if (day >= fertileFrom && day <= ovulation) {
+    return { kind: day === ovulation ? 'ovulation' : 'fertile', phase: 'fertile' };
+  }
+  if (day < fertileFrom) return { kind: 'lower', phase: 'follicular' };
+  if (daysBetween(day, next) <= PREMENSTRUAL) return { kind: 'lower', phase: 'premenstrual' };
+  return { kind: 'lower', phase: 'luteal' };
+}
+
+export function analyzeCycle(days: CycleDay[], today: string): CycleAnalysis {
+  const runs = periodRuns(days);
+  const marks = new Map<string, DayMark>();
+  const empty: CycleAnalysis = {
+    periods: [], usualCycle: DEFAULT_CYCLE, usualPeriod: DEFAULT_PERIOD, cycleSamples: 0,
+    irregular: false, lastStart: null, nextStart: null, lateBy: 0, today: null, marks,
+  };
+  if (runs.length === 0) return empty;
+
+  // A run that starts too soon after the cycle's start is part of that cycle
+  // (mid-cycle bleeding), not a new cycle.
+  const cycles: { start: string; end: string; runs: Run[] }[] = [];
+  for (const run of runs) {
+    const current = cycles[cycles.length - 1];
+    if (current && daysBetween(current.start, run.start) < MIN_CYCLE) current.runs.push(run);
+    else cycles.push({ start: run.start, end: run.end, runs: [run] });
+  }
+
+  const lengths = cycles.slice(1).map((c, i) => daysBetween(cycles[i].start, c.start));
+  const valid = lengths.filter((n) => n >= MIN_CYCLE && n <= MAX_CYCLE).slice(-SAMPLES);
+  const usualCycle = valid.length ? Math.round(mean(valid)) : DEFAULT_CYCLE;
+
+  const last = cycles[cycles.length - 1];
+  const ongoing = daysBetween(last.end, today) <= 1;
+  const finished = (ongoing ? cycles.slice(0, -1) : cycles).slice(-SAMPLES);
+  const usualPeriod = finished.length
+    ? Math.min(MAX_PERIOD, Math.max(1, Math.round(mean(finished.map((c) => daysBetween(c.start, c.end) + 1)))))
+    : DEFAULT_PERIOD;
+  const irregular = valid.length >= 3 && Math.max(...valid) - Math.min(...valid) > 7;
+
+  const nextStart = addDays(last.start, usualCycle);
+  const lateBy = Math.max(0, daysBetween(nextStart, today));
+
+  const shade = (from: string, next: string) => {
+    for (let d = from; d < next; d = addDays(d, 1)) {
+      if (!marks.has(d)) marks.set(d, phaseIn(d, next));
+    }
+  };
+
+  // 1. Logged period days (each run from start to end) always win.
+  for (const cycle of cycles) {
+    for (const run of cycle.runs) {
+      for (let d = run.start; d <= run.end; d = addDays(d, 1)) marks.set(d, { kind: 'period', phase: 'period' });
+    }
+  }
+  // 2. Past cycles, shaded from their actual next start; logging gaps stay blank.
+  cycles.slice(1).forEach((c, i) => {
+    const length = daysBetween(cycles[i].start, c.start);
+    if (length >= MIN_CYCLE && length <= MAX_CYCLE) shade(cycles[i].start, c.start);
+  });
+  // 3. The current cycle and three predicted ones, unless the period is late.
+  if (lateBy === 0) {
+    if (ongoing) {
+      const expectedEnd = addDays(last.start, usualPeriod - 1);
+      for (let d = addDays(today, 1); d <= expectedEnd && d < nextStart; d = addDays(d, 1)) {
+        if (!marks.has(d)) marks.set(d, { kind: 'predicted', phase: 'period' });
+      }
+    }
+    const starts = Array.from({ length: PREDICTED_CYCLES }, (_, k) => addDays(nextStart, k * usualCycle));
+    for (const start of starts) {
+      for (let i = 0; i < usualPeriod; i++) {
+        const d = addDays(start, i);
+        if (!marks.has(d)) marks.set(d, { kind: 'predicted', phase: 'period' });
+      }
+    }
+    shade(last.start, nextStart);
+    starts.slice(1).forEach((s, k) => shade(starts[k], s));
+  }
+
+  const cycleDay = daysBetween(last.start, today) + 1;
+  return {
+    periods: cycles.map(({ start, end }) => ({ start, end })),
+    usualCycle,
+    usualPeriod,
+    cycleSamples: valid.length,
+    irregular,
+    lastStart: last.start,
+    nextStart,
+    lateBy,
+    today: cycleDay >= 1 ? { cycleDay, phase: lateBy > 0 ? null : marks.get(today)?.phase ?? null } : null,
+    marks,
+  };
+}
+
+export interface PhasePattern {
+  phase: Phase;
+  count: number;           // days with a mood log
+  mood: number;            // rounded mean, 1..5
+  tags: { tag: string; count: number }[];
+  days: string[];
+}
+export interface CyclePatterns {
+  ready: boolean;
+  cyclesWithMood: number;
+  phases: PhasePattern[];
+  lowest: Phase | null;
+}
+
+const PHASE_ORDER: Phase[] = ['period', 'follicular', 'fertile', 'luteal', 'premenstrual'];
+export const PATTERN_CYCLES = 3;
+
+/**
+ * Her own patterns, from complete cycles only (a cycle with a real next start
+ * and a valid length). The current cycle never counts.
+ */
+export function cyclePatterns(days: CycleDay[], today: string): CyclePatterns {
+  const analysis = analyzeCycle(days, today);
+  const starts = analysis.periods.map((p) => p.start);
+  const complete: [string, string][] = [];
+  for (let i = 1; i < starts.length; i++) {
+    const length = daysBetween(starts[i - 1], starts[i]);
+    if (length >= MIN_CYCLE && length <= MAX_CYCLE) complete.push([starts[i - 1], starts[i]]);
+  }
+  const byPhase = new Map<Phase, CycleDay[]>();
+  let cyclesWithMood = 0;
+  for (const [from, to] of complete) {
+    const logged = days.filter((d) => d.date >= from && d.date < to && typeof d.mood === 'number' && d.mood >= 1 && d.mood <= 5);
+    if (logged.length) cyclesWithMood++;
+    for (const d of logged) {
+      const phase = analysis.marks.get(d.date)?.phase;
+      if (!phase) continue;
+      byPhase.set(phase, [...(byPhase.get(phase) ?? []), d]);
+    }
+  }
+  if (cyclesWithMood < PATTERN_CYCLES) return { ready: false, cyclesWithMood, phases: [], lowest: null };
+
+  const phases: PhasePattern[] = [];
+  for (const phase of PHASE_ORDER) {
+    const logged = byPhase.get(phase) ?? [];
+    if (logged.length < 3) continue;
+    const counts = new Map<string, number>();
+    for (const d of logged) for (const tag of new Set(d.tags ?? [])) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    const tags = [...counts.entries()]
+      .filter(([, n]) => n >= 2 && n / logged.length >= 0.4)
+      .sort((a, b) => b[1] - a[1] || FEELINGS.indexOf(a[0] as Feeling) - FEELINGS.indexOf(b[0] as Feeling))
+      .map(([tag, count]) => ({ tag, count }));
+    phases.push({
+      phase,
+      count: logged.length,
+      mood: Math.round(mean(logged.map((d) => d.mood as number))),
+      tags,
+      days: logged.map((d) => d.date).sort(),
+    });
+  }
+  const all = [...byPhase.values()].flat().map((d) => d.mood as number);
+  const overall = all.length ? mean(all) : 0;
+  let lowest: Phase | null = null;
+  let lowestMean = Infinity;
+  for (const p of phases) {
+    const m = mean((byPhase.get(p.phase) ?? []).map((d) => d.mood as number));
+    if (m < lowestMean) { lowestMean = m; lowest = p.phase; }
+  }
+  if (lowest && overall - lowestMean < 0.75) lowest = null;
+  return { ready: true, cyclesWithMood, phases, lowest };
+}

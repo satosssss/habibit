@@ -192,8 +192,9 @@ export async function clearAll(): Promise<void> {
  */
 export async function resetToEmpty(): Promise<void> {
   await ensureDb();
-  await db.transaction('rw', [db.habits, db.entries, db.challenges, db.badges, db.profile, db.tombstones], async () => {
+  await db.transaction('rw', [db.habits, db.entries, db.challenges, db.badges, db.profile, db.tombstones, db.cycleDays], async () => {
     await recordWipe();                     // spec B: erased rows leave tombstones
+    await db.cycleDays.clear();             // cycle spec: Reset erases the private cycle log too (no tombstones)
     await db.habits.clear();
     await db.entries.clear();
     await db.challenges.clear();
