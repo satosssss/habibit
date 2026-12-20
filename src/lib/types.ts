@@ -17,7 +17,14 @@ export interface Habit {
   createdAt: number;
   difficulty?: Difficulty; // stored preference (add-habit design: form materialises 'medium')
   reminderTime?: string;   // 'HH:MM' local; empty/absent = no preferred reminder
+  /** Archived periods, date keys, half-open [from, to). An open last pause means archived. See lib/archive.ts. */
+  pauses?: Pause[];
   modifiedAt?: number;     // epoch ms of the last local change; stamped by the db hooks (see db.ts)
+}
+
+export interface Pause {
+  from: string;            // 'YYYY-MM-DD', the first paused day
+  to?: string;             // 'YYYY-MM-DD', the first day active again; absent = still archived
 }
 
 export interface Entry {

@@ -103,4 +103,10 @@ describe('ChallengesScreen', () => {
     expect(await screen.findByText('Oct 24')).toBeInTheDocument();   // won row
     expect(await screen.findByText('Oct 15')).toBeInTheDocument();   // failed row
   });
+  it('does not offer an archived habit as a challenge scope (archive, spec P3)', async () => {
+    await putHabit(habit({ name: 'Only Archived', pauses: [{ from: '2026-01-01' }] }));
+    render(<ChallengesScreen />);
+    expect(await screen.findByText(/add a habit first/i)).toBeInTheDocument();
+    for (const b of screen.getAllByRole('button', { name: /^Join/ })) expect(b).toBeDisabled();
+  });
 });

@@ -27,6 +27,7 @@ import { RecommendationsSection } from './RecommendationsSection';
 import { StreakStrip } from './StreakStrip';
 import { TimerModal } from './TimerModal';
 import { ValueSheet } from './ValueSheet';
+import { isArchived, isPausedOn } from '@/lib/archive';
 
 const STORE_KEY = 'habibit:collapsed';
 const readCollapsed = (): Record<string, boolean> => {
@@ -82,6 +83,7 @@ export function HomeScreen({ date = todayKey() }: { date?: string }) {
     const map = new Map<string, Habit[]>();
     for (const habit of list) {
       if (!habit.frequency.includes(new Date(`${date}T12:00:00`).getDay())) continue;
+      if (isPausedOn(habit, date)) continue;          // archived or paused that day (spec P3)
       const bucket = map.get(habit.category) ?? [];
       bucket.push(habit);
       map.set(habit.category, bucket);
@@ -192,7 +194,7 @@ export function HomeScreen({ date = todayKey() }: { date?: string }) {
                  onSelect={(key) => router.push(key === today ? '/home' : `/today/${key}`)} />
 
       {habits !== undefined && entries !== undefined && habits.length > 0 && (
-        <StreakStrip habits={habits} entries={entries} today={date} />
+        <StreakStrip habits={habits.filter((h) => !isArchived(h))} entries={entries} today={date} />
       )}
 
       {habits !== undefined && entries !== undefined && habits.length > 0 && (

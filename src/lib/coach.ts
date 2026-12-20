@@ -2,6 +2,7 @@ import { addDays, mondayOf, weekdayIndex } from './dates';
 import { buildDayStats, completionRate, isCompleted, isScheduled, weekWindows } from './stats';
 import { habitStreaks } from './streaks';   // streaks are composed, never recomputed
 import type { Entry, Habit } from './types';
+import { isArchived } from './archive';
 
 export type CoachCategory = 'frequency' | 'reminder' | 'stack' | 'difficulty'
   | 'target' | 'reward-streak' | 'reward-day' | 'encouragement';
@@ -282,7 +283,8 @@ function encouragementInsight(habits: Habit[], entries: Entry[], today: string):
   };
 }
 
-export function generateCoachInsights(habits: Habit[], entries: Entry[], today: string): CoachInsight[] {
+export function generateCoachInsights(allHabits: Habit[], entries: Entry[], today: string): CoachInsight[] {
+  const habits = allHabits.filter((habit) => !isArchived(habit));   // archived habits are not coached (spec P3)
   const values = new Map(entries.map((e) => [key(e.habitId, e.date), e.value]));
   const streaks = habitStreaks(habits, entries, today);
   const rows: Array<{ insight: CoachInsight; rate: number }> = [];   // `rate` feeds Task 4's worst-first sort

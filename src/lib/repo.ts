@@ -1,4 +1,5 @@
 import { db, ensureDb, resetDb, SEED_FLAG_ID, tombstoneKey } from './db';
+import { archivedHabit, isArchived, normalizePauses, restoredHabit } from './archive';
 import { badgeSnapshot, earnedBadgeIds } from './badges';
 import { challengeOutcome } from './challenges';
 import { addDays, toKey } from './dates';
@@ -70,6 +71,21 @@ export async function putHabits(habits: Habit[]): Promise<void> {
   await db.habits.bulkPut(habits);
 }
 
+/**
+ * Archives or restores a habit (spec P1-P4). Returns whether anything changed, so
+ * callers can skip a toast for a no-op. History is never touched.
+ */
+export async function setHabitArchived(id: string, archived: boolean, today: string): Promise<boolean> {
+  await ensureDb();
+  return db.transaction('rw', db.habits, async () => {
+    const habit = await db.habits.get(id);
+    if (!habit) return false;
+    const next = archived ? archivedHabit(habit, today) : restoredHabit(habit, today);
+    if (next === habit) return false;
+    await db.habits.put(next);
+    return true;
+  });
+}
 export async function deleteHabit(id: string): Promise<void> {
   await ensureDb();
   await db.transaction('rw', db.habits, db.entries, db.tombstones, async () => {
@@ -297,7 +313,7 @@ export async function recommendationHistory(today = toKey(new Date()), days = 14
     activeDays: new Set(entries.map((entry) => entry.date)).size,
     completions,
     ratePct: entries.length ? Math.round((completions / entries.length) * 100) : 0,
-    habitNames: habits.map((habit) => habit.name).slice(0, 10),
+    habitNames: habits.filter((habit) => !isArchived(habit)).map((habit) => habit.name).slice(0, 10),
   };
 }
 
@@ -385,6 +401,7 @@ function repairHabit(x: Record<string, unknown>): Habit | null {
     ...(isDifficulty(x.difficulty) ? { difficulty: x.difficulty } : {}),
     ...(typeof x.reminderTime === 'string' && TIME_PATTERN.test(x.reminderTime)
       ? { reminderTime: x.reminderTime } : {}),
+    ...(normalizePauses(x.pauses) ? { pauses: normalizePauses(x.pauses) } : {}),   // archive history (spec P5)
   };
 }
 

@@ -17,6 +17,7 @@ import { useLiveQuery } from '@/lib/useLiveQuery';
 import { useReveal } from '@/lib/useReveal';
 import type { Habit } from '@/lib/types';
 import { Heatmap } from './Heatmap';
+import { isPausedOn } from '@/lib/archive';
 
 export function NoteScreen({ date }: { date: string }) {
   const year = Number(date.slice(0, 4));
@@ -46,6 +47,7 @@ export function NoteScreen({ date }: { date: string }) {
     const map = new Map<string, Habit[]>();
     for (const habit of habits ?? []) {
       if (!habit.frequency.includes(day)) continue;
+      if (isPausedOn(habit, date)) continue;          // archived or paused that day (spec P3)
       const bucket = map.get(habit.intention) ?? [];
       bucket.push(habit);
       map.set(habit.intention, bucket);

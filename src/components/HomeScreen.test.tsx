@@ -582,3 +582,46 @@ describe('Undo pill (UI refresh)', () => {
     });
   });
 });
+// Archive (spec P3): archived habits leave Home from the archive day on, history stays.
+describe('archived habits on Home (spec P3)', () => {
+  it('hides an archived habit today but still shows it on a day before the archive', async () => {
+    const today = todayKey();
+    await putHabit(habit({ name: 'Old Habit', pauses: [{ from: today }] }));
+    await putHabit(habit({ name: 'Live Habit' }));
+    const { unmount } = render(<HomeScreen date={today} />);
+    expect(await screen.findByText('Live Habit')).toBeInTheDocument();
+    expect(screen.queryByText('Old Habit')).not.toBeInTheDocument();
+    unmount();
+    render(<HomeScreen date={addDays(today, -1)} />);
+    expect(await screen.findByText('Old Habit')).toBeInTheDocument();
+  });
+
+  it('hides a habit on the days it was paused, and shows it again after it is restored', async () => {
+    const today = todayKey();
+    await putHabit(habit({ name: 'Paused Then Back', pauses: [{ from: addDays(today, -5), to: addDays(today, -2) }] }));
+    const paused = render(<HomeScreen date={addDays(today, -3)} />);
+    await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument());
+    expect(screen.queryByText('Paused Then Back')).not.toBeInTheDocument();
+    paused.unmount();
+    render(<HomeScreen date={today} />);
+    expect(await screen.findByText('Paused Then Back')).toBeInTheDocument();
+  });
+
+  it('does not count an archived habit in the "on a streak" summary', async () => {
+    const today = todayKey();
+    const live = habit({ name: 'Live Habit' });
+    const old = habit({ name: 'Old Habit', pauses: [{ from: today }] });
+    await putHabit(live);
+    await putHabit(old);
+    await putEntry(live.id, today, 1);
+    await putEntry(old.id, addDays(today, -1), 1);
+    render(<HomeScreen date={today} />);
+    expect(await screen.findByText('1 of 1 habits on a streak')).toBeInTheDocument();
+  });
+
+  it('shows the empty state when every habit is archived', async () => {
+    await putHabit(habit({ name: 'Only One', pauses: [{ from: todayKey() }] }));
+    render(<HomeScreen date={todayKey()} />);
+    expect(await screen.findByText('Nothing scheduled on this day.')).toBeInTheDocument();
+  });
+});
