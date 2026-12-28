@@ -1,17 +1,20 @@
 'use client';
-import { Droplet, Egg } from 'lucide-react';
+import { CircleHelp, Droplet, Egg } from 'lucide-react';
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   analyzeCycle, cyclePatterns, daysBetween, FEELING_LABELS, FLOW_LABELS, isPeriodFlow, moodLabel, PATTERN_CYCLES,
-  PHASE_LABELS, PHASE_NOTES,
+  periodRuns, PHASE_LABELS, PHASE_NOTES,
   type CycleDay, type DayMark, type Expected, type Feeling, type Flow, type Phase,
 } from '@/lib/cycle';
 import { logPeriodDay } from '@/lib/cycleActions';
+import { hasSeenCycleHelp, markCycleHelpSeen } from '@/lib/cycleHelp';
 import { listCycleDays } from '@/lib/cycleRepo';
 import { addDays, classifyDate, formatShort, monthGrid, todayKey } from '@/lib/dates';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { CycleDaySheet } from './CycleDaySheet';
+import { CycleHelp } from './CycleHelp';
 import { labelDate, MonthNav, WeekdayHeader, type Cursor } from './MonthNav';
+import { PeriodSheet } from './PeriodSheet';
 
 const DIP: Record<Phase, string> = {
   period: 'during your period',
@@ -99,9 +102,16 @@ export function CycleView({ cursor, setCursor }: { cursor: Cursor; setCursor: Di
   const analysis = useMemo(() => (days ? analyzeCycle(days, today) : undefined), [days, today]);
   const patterns = useMemo(() => (days ? cyclePatterns(days, today) : undefined), [days, today]);
   const grid = useMemo(() => monthGrid(cursor.y, cursor.m + 1), [cursor]);
+  const runs = useMemo(() => (days ? periodRuns(days) : []), [days]);
   const [sheetDate, setSheetDate] = useState<string | null>(null);
+  const [periodOpen, setPeriodOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // First visit on this device: open the tutorial once. Closing it any way marks it seen.
+  useEffect(() => { if (!hasSeenCycleHelp()) setHelpOpen(true); }, []);
+  const closeHelp = () => { markCycleHelpSeen(); setHelpOpen(false); };
 
   if (!mounted || !analysis || !patterns) {
     return <div aria-hidden className="skeleton h-40 w-full rounded-[20px]" />;
@@ -133,8 +143,14 @@ export function CycleView({ cursor, setCursor }: { cursor: Cursor; setCursor: Di
 
   return (
     <>
+      <div className="mb-3 flex justify-end">
+        <button type="button" aria-label="Help: how the cycle tracker works" onClick={() => setHelpOpen(true)}
+                className="btn-glass flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold">
+          <CircleHelp size={16} aria-hidden /> Help
+        </button>
+      </div>
       <TodayCard analysis={analysis} ready={patterns.ready} today={today} quick={quick} busy={busy} error={error}
-                 onQuick={() => void runQuick()} onLog={() => setSheetDate(today)} />
+                 onQuick={() => void runQuick()} onLog={() => setSheetDate(today)} onStart={() => setPeriodOpen(true)} />
 
       <section aria-label="Cycle calendar" className="mt-4">
         <MonthNav cursor={cursor} setCursor={setCursor} mounted={mounted} />
@@ -188,13 +204,18 @@ export function CycleView({ cursor, setCursor }: { cursor: Cursor; setCursor: Di
         <CycleDaySheet date={sheetDate} day={byDate.get(sheetDate)} today={today} open
                        onClose={() => setSheetDate(null)} />
       )}
+      <PeriodSheet open={periodOpen} today={today} runs={runs} usualPeriod={analysis.usualPeriod}
+                   onClose={() => setPeriodOpen(false)} />
+      <CycleHelp open={helpOpen} onClose={closeHelp}
+                 onAddPeriods={() => { closeHelp(); setPeriodOpen(true); }} />
     </>
   );
 }
 
-function TodayCard({ analysis, ready, today, quick, busy, error, onQuick, onLog }: {
+function TodayCard({ analysis, ready, today, quick, busy, error, onQuick, onLog, onStart }: {
   analysis: ReturnType<typeof analyzeCycle>; ready: boolean; today: string;
   quick: QuickAction | null; busy: boolean; error: string | null; onQuick: () => void; onLog: () => void;
+  onStart: () => void;
 }) {
   const card = 'rounded-[20px] border border-[var(--color-line)] bg-[var(--color-panel)] p-5 shadow-[0_4px_16px_rgba(46,34,74,.08)]';
   const primary = (label: string, onClick: () => void) => (
@@ -209,7 +230,7 @@ function TodayCard({ analysis, ready, today, quick, busy, error, onQuick, onLog 
         <p className="mt-1 text-sm text-[var(--color-subtle)]">
           Log the first day of your last period to see predictions. Tap any past day in the calendar to log it.
         </p>
-        <div className="mt-4">{primary('Log period', onLog)}</div>
+        <div className="mt-4">{primary('Log period', onStart)}</div>
       </section>
     );
   }
@@ -220,7 +241,7 @@ function TodayCard({ analysis, ready, today, quick, busy, error, onQuick, onLog 
         <p className="mt-1 text-sm text-[var(--color-subtle)]">
           {`Your last logged period was ${daysBetween(analysis.lastStart, today)} days ago, so predictions are paused. Log your latest period to start again. Tap any past day in the calendar to log it.`}
         </p>
-        <div className="mt-4">{primary('Log period', onLog)}</div>
+        <div className="mt-4">{primary('Log period', onStart)}</div>
       </section>
     );
   }
@@ -265,12 +286,11 @@ function TodayCard({ analysis, ready, today, quick, busy, error, onQuick, onLog 
       )}
       {problem}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        {quick ? (
-          <>
-            {primary(quick.label, onQuick)}
-            <button type="button" onClick={onLog} className="btn-glass px-4 py-2.5 text-sm font-semibold">Add details</button>
-          </>
-        ) : primary('Log today', onLog)}
+        {quick ? primary(quick.label, onQuick) : primary('Log today', onLog)}
+        <button type="button" onClick={onStart} className="btn-glass px-4 py-2.5 text-sm font-semibold">Start of period</button>
+        {quick && (
+          <button type="button" onClick={onLog} className="btn-glass px-4 py-2.5 text-sm font-semibold">Add details</button>
+        )}
       </div>
     </section>
   );

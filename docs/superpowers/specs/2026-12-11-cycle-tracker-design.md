@@ -135,6 +135,7 @@ Owner approved: one shared form, opened from three places.
   including that fertile days are estimates and not birth control.
 - Shown once, automatically, the first time Cycle is opened on this device. Seen-flag: `localStorage` `habibit:cycle-help` =
   `seen`, set whenever it is closed (Skip, Done, Close, Escape, backdrop), with a session fallback when storage is blocked.
-- Back, Next, Skip on every step; the last step's primary is **Add my periods**, with **Done** beside it.
+- Steps 1 and 2 have Next and Skip; every step after the first has Back. The last step's primary is **Add my periods**,
+  with **Done** beside it.
 - A **Help** button at the top of the Cycle view reopens it any time, and never changes the seen flag back.
 - Shown only in the Cycle view, never in Month or Week.

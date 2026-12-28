@@ -80,7 +80,7 @@ export function daysBetween(a: string, b: string): number {
 export const isPeriodFlow = (flow: unknown): boolean =>
   flow === 'light' || flow === 'medium' || flow === 'heavy';
 
-interface Run { start: string; end: string }
+export interface Run { start: string; end: string }
 
 /** How a period compared with the forecast made before it (positive days = it came later). */
 export interface Shift { forecast: string; actual: string; days: number }
@@ -133,7 +133,7 @@ function usualsOf(cycles: Cycle[], ongoing: boolean): { cycle: number; period: n
 }
 
 /** Consecutive period days, allowing one unlogged day inside a period. */
-function periodRuns(days: CycleDay[]): Run[] {
+export function periodRuns(days: CycleDay[]): Run[] {
   const dates = [...new Set(days.filter((d) => isValidDateKey(d.date) && isPeriodFlow(d.flow)).map((d) => d.date))].sort();
   const runs: Run[] = [];
   for (const date of dates) {
@@ -333,4 +333,25 @@ export function cyclePatterns(days: CycleDay[], today: string): CyclePatterns {
   }
   if (lowest && overall - lowestMean < 0.75) lowest = null;
   return { ready: true, cyclesWithMood, phases, lowest };
+}
+
+export type Closeness = { kind: 'joined'; start: string } | { kind: 'close'; start: string; apart: number };
+
+/**
+ * Warns about a period about to be added: `joined` when its days touch an
+ * existing period (they become one period), `close` when it starts under 15
+ * days from another start (the two count as one cycle). Null when neither.
+ */
+export function closeTo(runs: Run[], start: string, days: number): Closeness | null {
+  const end = addDays(start, Math.max(1, days) - 1);
+  const joined = runs.find((r) => daysBetween(end, r.start) <= 2 && daysBetween(r.end, start) <= 2);
+  if (joined) return { kind: 'joined', start: joined.start };
+  let nearest: Closeness | null = null;
+  for (const r of runs) {
+    const apart = Math.abs(daysBetween(r.start, start));
+    if (apart < MIN_CYCLE && (!nearest || nearest.kind !== 'close' || apart < nearest.apart)) {
+      nearest = { kind: 'close', start: r.start, apart };
+    }
+  }
+  return nearest;
 }

@@ -1,6 +1,10 @@
 import { showUndoToast } from './completionToast';
-import { saveCycleDay, undoCycleDay, type CycleDayInput } from './cycleRepo';
+import {
+  saveCycleDay, savePeriodRange, undoCycleDay, undoPeriodRange,
+  type CycleDayInput, type DayChange, type PeriodRangeInput,
+} from './cycleRepo';
 import type { CycleDay } from './cycle';
+import { addDays, formatShort } from './dates';
 
 /**
  * Saves one cycle day and offers Undo (one write path for the day sheet and
@@ -26,4 +30,18 @@ export function logPeriodDay(
     { date, flow, mood: existing?.mood ?? null, tags: existing?.tags ?? null },
     today, { saved: message, cleared: message },
   );
+}
+
+/** "Period logged for Dec 7." or "Period logged, Dec 7 to Dec 11." */
+export function periodRangeMessage(start: string, days: number): string {
+  return days === 1
+    ? `Period logged for ${formatShort(start)}.`
+    : `Period logged, ${formatShort(start)} to ${formatShort(addDays(start, days - 1))}.`;
+}
+
+/** Logs a whole period in one write and offers one Undo for the whole range. */
+export async function logPeriodRangeWithUndo(input: PeriodRangeInput, today: string): Promise<DayChange[]> {
+  const changes = await savePeriodRange(input, today);
+  showUndoToast(periodRangeMessage(input.start, input.days), () => { void undoPeriodRange(changes); });
+  return changes;
 }

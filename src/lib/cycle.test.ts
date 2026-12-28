@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './dates';
-import { analyzeCycle, cyclePatterns, daysBetween, type CycleDay } from './cycle';
+import { analyzeCycle, closeTo, cyclePatterns, daysBetween, type CycleDay } from './cycle';
 
 /** `n` period days starting at `start`, with the given flow. */
 const period = (start: string, n = 5, flow: CycleDay['flow'] = 'medium'): CycleDay[] =>
@@ -354,5 +354,35 @@ describe('analyzeCycle: a late period', () => {
 
   it('is never stale when nothing is logged', () => {
     expect(analyzeCycle([], '2026-12-01').stale).toBe(false);
+  });
+});
+
+describe('closeTo: a period being added next to existing ones', () => {
+  const runs = [{ start: '2026-11-01', end: '2026-11-05' }, { start: '2026-11-29', end: '2026-12-03' }];
+
+  it('says nothing when the new period is far from every other one', () => {
+    expect(closeTo(runs, '2026-10-01', 4)).toBeNull();
+    expect(closeTo([], '2026-10-01', 4)).toBeNull();
+  });
+
+  it('says they will be joined when the new days touch an existing period', () => {
+    expect(closeTo(runs, '2026-11-04', 4)).toEqual({ kind: 'joined', start: '2026-11-01' });
+    expect(closeTo(runs, '2026-11-07', 3)).toEqual({ kind: 'joined', start: '2026-11-01' });   // one unlogged day apart
+    expect(closeTo(runs, '2026-11-26', 3)).toEqual({ kind: 'joined', start: '2026-11-29' });   // ends the day before it
+  });
+
+  it('says it will count as the same cycle when it starts within 14 days of another start', () => {
+    expect(closeTo(runs, '2026-11-15', 2)).toEqual({ kind: 'close', start: '2026-11-01', apart: 14 });
+    expect(closeTo(runs, '2026-11-16', 2)).toEqual({ kind: 'close', start: '2026-11-29', apart: 13 });
+  });
+
+  it('stops warning at 15 days', () => {
+    expect(closeTo([runs[0]], '2026-11-16', 2)).toBeNull();
+    expect(closeTo([runs[0]], '2026-10-17', 2)).toBeNull();
+  });
+
+  it('picks the nearest period when two are close', () => {
+    const tight = [{ start: '2026-11-01', end: '2026-11-03' }, { start: '2026-11-20', end: '2026-11-22' }];
+    expect(closeTo(tight, '2026-11-12', 1)).toEqual({ kind: 'close', start: '2026-11-20', apart: 8 });
   });
 });

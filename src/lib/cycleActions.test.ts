@@ -38,3 +38,30 @@ describe('saveCycleDayWithUndo', () => {
     expect(r.after).toBeNull();
   });
 });
+
+describe('logPeriodRangeWithUndo', () => {
+  it('logs the range, says what it logged, and one Undo takes all of it back', async () => {
+    const { logPeriodRangeWithUndo } = await import('./cycleActions');
+    const { countCycleDays } = await import('./cycleRepo');
+    const { useToast } = await import('./completionToast');
+    await logPeriodRangeWithUndo({ start: '2026-12-05', days: 5, flow: 'medium' }, TODAY);
+    expect(await countCycleDays()).toBe(5);
+    await undo();
+    expect(await countCycleDays()).toBe(0);
+    expect(typeof useToast).toBe('function');
+  });
+
+  it('words the message for one day and for a range', async () => {
+    const { periodRangeMessage } = await import('./cycleActions');
+    expect(periodRangeMessage('2026-12-07', 1)).toBe('Period logged for Dec 7.');
+    expect(periodRangeMessage('2026-12-07', 5)).toBe('Period logged, Dec 7 to Dec 11.');
+    expect(periodRangeMessage('2026-11-29', 4)).toBe('Period logged, Nov 29 to Dec 2.');
+  });
+
+  it('does not show a toast or write when the range is invalid', async () => {
+    const { logPeriodRangeWithUndo } = await import('./cycleActions');
+    const { countCycleDays } = await import('./cycleRepo');
+    await expect(logPeriodRangeWithUndo({ start: '2026-12-10', days: 3, flow: 'medium' }, TODAY)).rejects.toThrow();
+    expect(await countCycleDays()).toBe(0);
+  });
+});

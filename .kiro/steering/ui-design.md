@@ -111,6 +111,11 @@ Never use color as the only signal. A completed habit also gets a check mark, a 
   action: Period started today, Period continues today, or Log today. Never add a second primary. Fertile and lower-fertility are always labelled "estimate",
   with the "not birth control" note. Never call any day "safe".
 - Late periods and low moods use calm copy. No red.
+- **Help and first use:** a `Help` button sits at the top of the Cycle view. The 3-step tutorial opens by itself once per
+  device (flag `habibit:cycle-help`, set whenever it is closed) and only inside Cycle, never in Month or Week.
+- **One form for every period start:** `Log a period` (start date, days, flow). It opens from `Start of period`, from the
+  empty and paused cards, and from the tutorial. It logs the whole range with one Undo. Never add a second way to enter a
+  period range. The one-tap `Period started today` stays only for when the period is due or late.
 
 ## 3. Buttons, chips and interaction states [implemented]
 - Choice buttons use `.chip` (pill, 2px slate outline, 44px minimum). Selected = pink fill + plum label, driven by

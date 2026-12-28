@@ -1,6 +1,6 @@
 import { db, ensureDb } from './db';
-import { FEELINGS, FLOWS, type CycleDay, type Flow } from './cycle';
-import { isValidDateKey } from './dates';
+import { FEELINGS, FLOWS, isPeriodFlow, type CycleDay, type Flow } from './cycle';
+import { addDays, isValidDateKey } from './dates';
 
 /**
  * Storage for the opt-in cycle log (cycle tracker spec). Device-private: no
@@ -88,4 +88,57 @@ export async function undoCycleDay(date: string, before: CycleDay | null, after:
 export async function deleteCycleLog(): Promise<void> {
   await ensureDb();
   await db.cycleDays.clear();
+}
+
+export const MAX_PERIOD_DAYS = 10;
+const MAX_BACKFILL_DAYS = 3650;     // ten years
+
+export interface PeriodRangeInput { start: string; days: number; flow: 'light' | 'medium' | 'heavy' }
+export interface DayChange { date: string; before: CycleDay | null; after: CycleDay }
+
+/**
+ * Logs a whole period in one write: `days` days from `start`. A day already
+ * logged keeps its mood and feelings and keeps an existing period flow.
+ * All-or-nothing: one invalid day writes nothing. Returns what Undo needs.
+ */
+export async function savePeriodRange(input: PeriodRangeInput, today: string): Promise<DayChange[]> {
+  const { start, days, flow } = input;
+  if (!isValidDateKey(start)) throw new Error('That date is not valid.');
+  if (!(Number.isInteger(days) && days >= 1 && days <= MAX_PERIOD_DAYS)) {
+    throw new Error(`A period lasts 1 to ${MAX_PERIOD_DAYS} days here.`);
+  }
+  if (!isPeriodFlow(flow)) throw new Error('Pick light, medium or heavy.');
+  if (start < addDays(today, -MAX_BACKFILL_DAYS)) throw new Error('That date is too far back.');
+  const dates = Array.from({ length: days }, (_, i) => addDays(start, i));
+  if (dates.some((d) => d > today)) throw new Error("You can't log days that haven't happened yet.");
+  await ensureDb();
+  return db.transaction('rw', db.cycleDays, async () => {
+    const changes: DayChange[] = [];
+    for (const date of dates) {
+      const before = (await db.cycleDays.get(date)) ?? null;
+      const updatedAt = Math.max(Date.now(), (before?.updatedAt ?? 0) + 1);
+      const after: CycleDay = { date, updatedAt, flow: before && isPeriodFlow(before.flow) ? before.flow : flow };
+      if (before?.mood) after.mood = before.mood;
+      if (before?.tags?.length) after.tags = before.tags;
+      await db.cycleDays.put(after);
+      changes.push({ date, before, after });
+    }
+    return changes;
+  });
+}
+
+/** Restores every day of a logged range together, or changes nothing if any day was edited since. */
+export async function undoPeriodRange(changes: DayChange[]): Promise<boolean> {
+  await ensureDb();
+  return db.transaction('rw', db.cycleDays, async () => {
+    for (const c of changes) {
+      const current = await db.cycleDays.get(c.date);
+      if (current?.updatedAt !== c.after.updatedAt) return false;
+    }
+    for (const c of changes) {
+      if (c.before) await db.cycleDays.put(c.before);
+      else await db.cycleDays.delete(c.date);
+    }
+    return true;
+  });
 }

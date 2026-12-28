@@ -3,7 +3,8 @@ import { act, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAll } from '@/lib/repo';
 import { dismissCompletionToast, runToastUndo, useToast } from '@/lib/completionToast';
-import { saveCycleDay } from '@/lib/cycleRepo';
+import { countCycleDays, saveCycleDay } from '@/lib/cycleRepo';
+import { hasSeenCycleHelp, markCycleHelpSeen, resetCycleHelpMemory } from '@/lib/cycleHelp';
 import { addDays } from '@/lib/dates';
 import type { Cursor } from './MonthNav';
 import { CycleView } from './CycleView';
@@ -27,7 +28,10 @@ const logPeriod = async (start: string, n = 5) => {
 };
 const cell = (label: RegExp) => screen.findByLabelText(label, {}, WAIT);
 
-beforeEach(async () => { await clearAll(); dismissCompletionToast(); toast = null; });
+beforeEach(async () => {
+  await clearAll(); dismissCompletionToast(); toast = null;
+  localStorage.clear(); resetCycleHelpMemory(); markCycleHelpSeen();     // the tutorial has its own tests below
+});
 
 describe('CycleView: nothing logged yet', () => {
   it('explains how to start, with one primary action that opens today', async () => {
@@ -35,7 +39,7 @@ describe('CycleView: nothing logged yet', () => {
     expect(await screen.findByRole('heading', { name: 'Start your cycle log' }, WAIT)).toBeInTheDocument();
     expect(screen.getByText(/Your own patterns|Patterns appear after 3 full cycles with mood logs. So far: 0 of 3./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Log period' }));
-    expect(await screen.findByRole('dialog')).toHaveTextContent('Friday, December 11');
+    expect(await screen.findByRole('dialog', { name: 'Log a period' })).toBeInTheDocument();
   });
 
   it('shows the legend and the birth-control note', async () => {
@@ -258,5 +262,114 @@ describe('CycleView: forecast marks and self-correcting predictions', () => {
     render(<Harness />);
     const legend = await screen.findByTestId('cycle-legend', {}, WAIT);
     expect(within(legend).getByText('Expected, came on another day')).toBeInTheDocument();
+  });
+});
+
+describe('CycleView: Start of period and logging the last periods', () => {
+  it('offers Start of period in the normal state, and it opens the Log a period form', async () => {
+    await logPeriod('2026-12-01');
+    render(<Harness />);
+    const start = await screen.findByRole('button', { name: 'Start of period' }, WAIT);
+    expect(start).not.toHaveClass('btn-primary');
+    fireEvent.click(start);
+    expect(await screen.findByRole('dialog', { name: 'Log a period' })).toBeInTheDocument();
+  });
+
+  it('also offers Start of period when the period is late, next to the one-tap button', async () => {
+    await logPeriod('2026-11-01');
+    render(<Harness />);
+    expect(await screen.findByRole('button', { name: 'Period started today' }, WAIT)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start of period' })).toBeInTheDocument();
+  });
+
+  it('opens the form from the paused card too', async () => {
+    await logPeriod('2026-09-01');
+    render(<Harness />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Log period' }, WAIT));
+    expect(await screen.findByRole('dialog', { name: 'Log a period' })).toBeInTheDocument();
+  });
+
+  it('adding her last 3 periods sets the cycle length and the next prediction', async () => {
+    render(<Harness />);
+    for (const startDate of ['2026-10-04', '2026-11-01', '2026-11-29']) {
+      fireEvent.click(await screen.findByRole('button', { name: /^(Log period|Start of period)$/ }, WAIT));
+      const dialog = await screen.findByRole('dialog', { name: 'Log a period' });
+      fireEvent.change(within(dialog).getByLabelText('Another date'), { target: { value: startDate } });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Save period' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    }
+    expect(await countCycleDays()).toBe(15);
+    expect(await screen.findByText('Based on your last 2 cycles (about 28 days).', {}, WAIT)).toBeInTheDocument();
+    expect(screen.getByText('Next period in about 16 days (Dec 27).')).toBeInTheDocument();
+  });
+});
+
+describe('CycleView: first-time tutorial and Help', () => {
+  beforeEach(() => { localStorage.clear(); resetCycleHelpMemory(); });
+  const tutorial = () => screen.findByRole('dialog', { name: 'How the cycle tracker works' }, WAIT);
+
+  it('opens by itself the first time, then never again after it is closed', async () => {
+    const first = render(<Harness />);
+    await tutorial();
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(hasSeenCycleHelp()).toBe(true);
+    first.unmount();
+    render(<Harness />);
+    await screen.findByRole('heading', { name: 'Start your cycle log' }, WAIT);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('counts closing it any way as seen', async () => {
+    const first = render(<Harness />);
+    await tutorial();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(hasSeenCycleHelp()).toBe(true);
+    first.unmount();
+    localStorage.clear(); resetCycleHelpMemory();
+    render(<Harness />);
+    await tutorial();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(hasSeenCycleHelp()).toBe(true);
+  });
+
+  it('shows no tutorial and no Help button until the data has loaded', () => {
+    render(<Harness />);
+    expect(screen.queryByRole('button', { name: /Help/ })).not.toBeInTheDocument();
+  });
+
+  it('the Help button reopens it any time from step 1', async () => {
+    markCycleHelpSeen();
+    render(<Harness />);
+    const help = await screen.findByRole('button', { name: /Help/ }, WAIT);
+    expect(help).toHaveTextContent('Help');
+    fireEvent.click(help);
+    await tutorial();
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    fireEvent.click(screen.getByRole('button', { name: /Help/ }));
+    await tutorial();
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
+  });
+
+  it('Add my periods closes the tutorial and opens the Log a period form', async () => {
+    render(<Harness />);
+    await tutorial();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add my periods' }));
+    expect(await screen.findByRole('dialog', { name: 'Log a period' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'How the cycle tracker works' })).not.toBeInTheDocument();
+    expect(hasSeenCycleHelp()).toBe(true);
+  });
+
+  it('keeps the tutorial out of the way of data that is already there', async () => {
+    await logPeriod('2026-12-01');
+    render(<Harness />);
+    await tutorial();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(await screen.findByRole('heading', { name: 'Day 11 of your cycle' })).toBeInTheDocument();
   });
 });

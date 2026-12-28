@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from './db';
 import { clearAll, exportState, importState, putHabit, resetToEmpty } from './repo';
 import {
-  countCycleDays, deleteCycleLog, getCycleDay, listCycleDays, saveCycleDay, undoCycleDay,
+  countCycleDays, deleteCycleLog, getCycleDay, listCycleDays, saveCycleDay, savePeriodRange, undoCycleDay, undoPeriodRange,
 } from './cycleRepo';
 import type { Habit } from './types';
 
@@ -138,5 +138,82 @@ describe('the cycle log stays private and separate', () => {
     await deleteCycleLog();
     expect(await countCycleDays()).toBe(0);
     expect(await db.habits.count()).toBe(1);
+  });
+});
+
+describe('savePeriodRange', () => {
+  it('logs every day of the period with the chosen flow', async () => {
+    const changes = await savePeriodRange({ start: '2026-12-05', days: 5, flow: 'medium' }, TODAY);
+    expect(changes.map((c) => c.date)).toEqual(['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09']);
+    const rows = await listCycleDays();
+    expect(rows.map((r) => [r.date, r.flow])).toEqual(changes.map((c) => [c.date, 'medium']));
+    expect(changes.every((c) => c.before === null)).toBe(true);
+  });
+
+  it('keeps mood and feelings, and an existing period flow, on days already logged', async () => {
+    await saveCycleDay({ date: '2026-12-06', mood: 2, tags: ['cramps'] }, TODAY);
+    await saveCycleDay({ date: '2026-12-07', flow: 'heavy', mood: 4 }, TODAY);
+    await savePeriodRange({ start: '2026-12-05', days: 3, flow: 'light' }, TODAY);
+    expect(await getCycleDay('2026-12-06')).toMatchObject({ flow: 'light', mood: 2, tags: ['cramps'] });
+    expect(await getCycleDay('2026-12-07')).toMatchObject({ flow: 'heavy', mood: 4 });
+  });
+
+  it('replaces spotting with the chosen flow', async () => {
+    await saveCycleDay({ date: '2026-12-05', flow: 'spotting' }, TODAY);
+    await savePeriodRange({ start: '2026-12-05', days: 1, flow: 'medium' }, TODAY);
+    expect((await getCycleDay('2026-12-05'))?.flow).toBe('medium');
+  });
+
+  it('crosses a month boundary', async () => {
+    const changes = await savePeriodRange({ start: '2026-11-29', days: 4, flow: 'light' }, TODAY);
+    expect(changes.map((c) => c.date)).toEqual(['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02']);
+  });
+
+  it('allows a period that ends today', async () => {
+    const changes = await savePeriodRange({ start: '2026-12-09', days: 3, flow: 'medium' }, TODAY);
+    expect(changes.at(-1)?.date).toBe(TODAY.slice(0, 8) + '11');
+  });
+
+  it.each([
+    ['a start in the future', { start: '2026-12-12', days: 1, flow: 'medium' }],
+    ['a range that runs past today', { start: '2026-12-10', days: 3, flow: 'medium' }],
+    ['zero days', { start: '2026-12-05', days: 0, flow: 'medium' }],
+    ['11 days', { start: '2026-11-01', days: 11, flow: 'medium' }],
+    ['a fractional length', { start: '2026-12-05', days: 2.5, flow: 'medium' }],
+    ['spotting as the flow', { start: '2026-12-05', days: 2, flow: 'spotting' }],
+    ['a malformed start', { start: '2026-02-30', days: 2, flow: 'medium' }],
+    ['a start more than 10 years ago', { start: '2015-12-01', days: 2, flow: 'medium' }],
+  ])('rejects %s and writes nothing', async (_n, input) => {
+    await expect(savePeriodRange(input as never, TODAY)).rejects.toThrow();
+    expect(await countCycleDays()).toBe(0);
+  });
+
+  it('writes nothing at all when one day of the range is invalid', async () => {
+    await expect(savePeriodRange({ start: '2026-12-10', days: 3, flow: 'medium' }, TODAY)).rejects.toThrow();
+    expect(await countCycleDays()).toBe(0);
+  });
+});
+
+describe('undoPeriodRange', () => {
+  it('removes a range that did not exist before', async () => {
+    const changes = await savePeriodRange({ start: '2026-12-05', days: 3, flow: 'medium' }, TODAY);
+    expect(await undoPeriodRange(changes)).toBe(true);
+    expect(await countCycleDays()).toBe(0);
+  });
+
+  it('restores days that already had data', async () => {
+    const first = (await saveCycleDay({ date: '2026-12-06', mood: 2, tags: ['sad'] }, TODAY)).after!;
+    const changes = await savePeriodRange({ start: '2026-12-05', days: 3, flow: 'medium' }, TODAY);
+    expect(await undoPeriodRange(changes)).toBe(true);
+    expect(await getCycleDay('2026-12-06')).toEqual(first);
+    expect(await getCycleDay('2026-12-05')).toBeUndefined();
+  });
+
+  it('changes nothing if any day was edited since', async () => {
+    const changes = await savePeriodRange({ start: '2026-12-05', days: 3, flow: 'medium' }, TODAY);
+    const edited = (await saveCycleDay({ date: '2026-12-06', flow: 'heavy' }, TODAY)).after!;
+    expect(await undoPeriodRange(changes)).toBe(false);
+    expect(await countCycleDays()).toBe(3);
+    expect(await getCycleDay('2026-12-06')).toEqual(edited);
   });
 });
