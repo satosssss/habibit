@@ -1,99 +1,121 @@
 @import "tailwindcss";
-
+/*
+ * UI refresh — white / purple / pink palette (steering: ui-design.md).
+ * Class names and the glass mechanism are unchanged on purpose: every
+ * component keeps working, only the values and the button/card styling moved.
+ *
+ *  --color-accent      pink   CTA fill, selected chips, active tab, FAB
+ *  --color-on-accent   plum   label on the accent (5.4:1; white on pink is 2.7:1)
+ *  --color-accent-ink  deep purple, text and links on light surfaces
+ *  --color-brand       purple, focus ring and brand marks
+ *  --color-edge        control outlines (button, input); --color-edge-soft for chips
+ *  --color-shadow-ink  the hard offset shadow under buttons
+ */
 :root {
   color-scheme: light;
-  /* Slice D R1 — Light Liquid Glass */
-  --color-bg: #f0ebe3;
-  --color-fg: rgba(20, 16, 12, 0.90);
-  --color-subtle: rgba(20, 16, 12, 0.62);
-  --color-placeholder: rgba(20, 16, 12, 0.62);
-  --color-muted: rgba(255, 255, 255, 0.62);
-  /* Filled interaction surfaces (picker rows) lift one step on hover; a real
-     token because --glass-bg-hover collides with --color-muted in dark. */
-  --color-muted-hover: rgba(255, 255, 255, 0.80);
-  --color-panel: rgba(255, 255, 255, 0.45);
-  --color-line: rgba(20, 16, 12, 0.10);
-  --color-accent: #f59e0b;
-  --color-accent-ink: #92400e;
-  --color-on-accent: #0f0e0c;
-  --hm-empty: #f4eee4;
-  --hm-0: #fbe8cd;
-  --hm-1: #f7d6a6;
-  --hm-2: #f2bc71;
-  --hm-3: #eaa23c;
-  --hm-4: #d97706;
-
-  --glass-bg: rgba(255, 255, 255, 0.45);
-  --glass-bg-hover: rgba(255, 255, 255, 0.55);
-  --glass-border: rgba(255, 255, 255, 0.60);
-  --glass-border-hover: rgba(255, 255, 255, 0.75);
-  --glass-blur: blur(24px) saturate(200%);
-  --glass-specular: 0 2px 0 0 rgba(255, 255, 255, 0.80) inset, 0 -1px 0 0 rgba(0, 0, 0, 0.06) inset;
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-  --glass-shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.16);
-  --glass-nav-bg: rgba(255, 255, 255, 0.55);
-  --glass-heavy-bg: rgba(255, 255, 255, 0.70);
-  --glass-heavy-blur: blur(14px) saturate(160%);
-  --glass-heavy-border: rgba(255, 255, 255, 0.75);
-  --glass-menu-bg: rgba(255, 255, 255, 0.60);
-  --glass-input-bg: rgba(255, 255, 255, 0.55);
-  --glass-input-border: rgba(255, 255, 255, 0.60);
-  --glass-input-focus-border: rgba(20, 16, 12, 0.35);
-  --glass-input-focus-ring: rgba(20, 16, 12, 0.08);
-  --glass-fallback: rgba(240, 235, 227, 0.96);
-  --glass-fallback-strong: rgba(240, 235, 227, 0.98);
-  --blob-1: #a78bfa;
-  --blob-2: #5eead4;
-  --blob-3: #fb923c;
+  --color-bg: #f7f4fc;
+  --color-fg: #2e224a;
+  --color-subtle: #6e6585;
+  --color-placeholder: #6e6585;
+  --color-muted: #ede7fb;
+  --color-muted-hover: #e0d7f5;
+  --color-panel: #ffffff;
+  --color-line: #e0d7f5;
+  --color-edge: #2e224a;
+  --color-edge-soft: #6e6585;
+  --color-shadow-ink: #2e224a;
+  --color-accent: #ff6b9e;
+  --color-accent-ink: #532c9e;
+  --color-on-accent: #2e224a;
+  --color-brand: #7c5cfa;
+  --color-amber: #ffa94d;
+  --color-danger: #c4161c;
+  --color-inverse: #2e224a;
+  --color-on-inverse: #f7f4fc;
+  --color-blush: #ffe4ee;
+  --color-cream: #fff3d9;
+  --hm-empty: #efe9fa;
+  --hm-0: #e0d7f5;
+  --hm-1: #c8b7fa;
+  --hm-2: #a68cfa;
+  --hm-3: #7c5cfa;
+  --hm-4: #532c9e;
+  /* Glass tokens keep their names; the surfaces are now flat and opaque. */
+  --glass-bg: #ffffff;
+  --glass-bg-hover: #fcfaff;
+  --glass-border: #e0d7f5;
+  --glass-border-hover: #c8b7fa;
+  --glass-blur: none;
+  --glass-specular: 0 0 0 0 transparent;
+  --glass-shadow: 0 4px 16px rgba(46, 34, 74, 0.08);
+  --glass-shadow-hover: 0 8px 24px rgba(46, 34, 74, 0.12);
+  --glass-nav-bg: #ffffff;
+  --glass-heavy-bg: #ffffff;
+  --glass-heavy-blur: none;
+  --glass-heavy-border: #2e224a;
+  --glass-menu-bg: #ffffff;
+  --glass-input-bg: #ffffff;
+  --glass-input-border: #2e224a;
+  --glass-input-focus-border: #7c5cfa;
+  --glass-input-focus-ring: rgba(124, 92, 250, 0.25);
+  --glass-fallback: #ffffff;
+  --glass-fallback-strong: #ffffff;
+  --blob-1: #e0d7f5;
+  --blob-2: #ffe4ee;
+  --blob-3: #fff3d9;
 }
-
 [data-theme="dark"] {
   color-scheme: dark;
-  /* Slice D R1 — Ember & Slate */
-  --color-bg: #100d0a;
-  --color-fg: rgba(255, 248, 240, 0.95);
-  --color-subtle: rgba(255, 235, 210, 0.60);
-  /* Placeholder sits on glass-heavy (lighter than row glass), where subtle at
-     0.60 only reaches ~3.3:1 — its own ink keeps spec R10/V6's ≥4.5 bar. */
-  --color-placeholder: rgba(255, 248, 240, 0.80);
-  --color-muted: rgba(255, 255, 255, 0.13);
-  --color-muted-hover: rgba(255, 255, 255, 0.20);
-  --color-panel: rgba(255, 255, 255, 0.08);
-  --color-line: rgba(255, 255, 255, 0.12);
-  --color-accent: #f59e0b;
-  --color-accent-ink: #f59e0b;
-  --color-on-accent: #0f0e0c;
-  --hm-empty: #1c1510;
-  --hm-0: #2e2115;
-  --hm-1: #55350f;
-  --hm-2: #82500f;
-  --hm-3: #b06a0d;
-  --hm-4: #f59e0b;
-
-  --glass-bg: rgba(255, 255, 255, 0.08);
-  --glass-bg-hover: rgba(255, 255, 255, 0.13);
-  --glass-border: rgba(255, 255, 255, 0.12);
-  --glass-border-hover: rgba(255, 255, 255, 0.22);
-  --glass-blur: blur(20px) saturate(180%);
-  --glass-specular: 0 1px 0 0 rgba(255, 255, 255, 0.20) inset;
-  --glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
-  --glass-shadow-hover: 0 20px 60px rgba(0, 0, 0, 0.50);
-  --glass-nav-bg: rgba(255, 255, 255, 0.06);
-  --glass-heavy-bg: rgba(255, 255, 255, 0.20);
-  --glass-heavy-blur: blur(14px) saturate(160%);
-  --glass-heavy-border: rgba(255, 255, 255, 0.20);
-  --glass-menu-bg: rgba(255, 255, 255, 0.10);
-  --glass-input-bg: rgba(255, 255, 255, 0.06);
-  --glass-input-border: rgba(255, 255, 255, 0.12);
-  --glass-input-focus-border: rgba(255, 255, 255, 0.30);
-  --glass-input-focus-ring: rgba(255, 255, 255, 0.06);
-  --glass-fallback: rgba(20, 16, 12, 0.90);
-  --glass-fallback-strong: rgba(20, 16, 12, 0.94);
-  --blob-1: #f59e0b;
-  --blob-2: #c2410c;
-  --blob-3: #78350f;
+  --color-bg: #17111f;
+  --color-fg: #f4f0ff;
+  --color-subtle: #b7aecb;
+  --color-placeholder: #b7aecb;
+  --color-muted: #2b2040;
+  --color-muted-hover: #382b52;
+  --color-panel: #221830;
+  --color-line: #3a2e52;
+  --color-edge: #b7aecb;
+  --color-edge-soft: #8e83a6;
+  --color-shadow-ink: #0b0711;
+  --color-accent: #ff6b9e;
+  --color-accent-ink: #c9b8ff;
+  --color-on-accent: #2e224a;
+  --color-brand: #9b82ff;
+  --color-amber: #ffa94d;
+  --color-danger: #ff8a80;
+  --color-inverse: #f4f0ff;
+  --color-on-inverse: #17111f;
+  --color-blush: #3a2038;
+  --color-cream: #3a3020;
+  --hm-empty: #261c36;
+  --hm-0: #35294a;
+  --hm-1: #4f3a8c;
+  --hm-2: #6c4fd6;
+  --hm-3: #9b82ff;
+  --hm-4: #c9b8ff;
+  --glass-bg: #221830;
+  --glass-bg-hover: #2b2040;
+  --glass-border: #3a2e52;
+  --glass-border-hover: #4d3f6b;
+  --glass-blur: none;
+  --glass-specular: 0 0 0 0 transparent;
+  --glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --glass-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --glass-nav-bg: #221830;
+  --glass-heavy-bg: #221830;
+  --glass-heavy-blur: none;
+  --glass-heavy-border: #b7aecb;
+  --glass-menu-bg: #221830;
+  --glass-input-bg: #221830;
+  --glass-input-border: #b7aecb;
+  --glass-input-focus-border: #9b82ff;
+  --glass-input-focus-ring: rgba(155, 130, 255, 0.30);
+  --glass-fallback: #221830;
+  --glass-fallback-strong: #221830;
+  --blob-1: #3a2e52;
+  --blob-2: #3a2038;
+  --blob-3: #2b2040;
 }
-
 /* Only <html> carries the canvas fill: an opaque background on <body>
    paints in step 3 of the root stacking context — above the z-index:-1
    scene (step 2) — and hides every blob. Spec R3 wants the scene above
@@ -140,9 +162,9 @@ html, body {
   to   { transform: translateX(120%); }
 }
 
-/* Slice D R10 — one visible focus ring in both themes (amber-ink on light) */
+/* Slice D R10 — one visible focus ring in both themes (brand purple, 3:1+ on every surface) */
 :focus-visible {
-  outline: 2px solid var(--color-accent-ink);
+  outline: 3px solid var(--color-brand);
   outline-offset: 2px;
 }
 
@@ -157,8 +179,8 @@ html, body {
     border: 1px solid var(--glass-border);
     border-radius: 20px;
     box-shadow: var(--glass-specular), var(--glass-shadow);
-    transition: background .25s ease, border-color .25s ease, box-shadow .25s ease,
-                transform .25s cubic-bezier(.34, 1.56, .64, 1);
+    transition: background .2s ease, border-color .2s ease, box-shadow .2s ease,
+                transform .2s ease;
   }
   /* Doubled selector: .reveal.visible (equal specificity, later source
      order) otherwise vetoes the lift on stat tiles / category sections. */
@@ -166,21 +188,8 @@ html, body {
     background: var(--glass-bg-hover);
     border-color: var(--glass-border-hover);
     box-shadow: var(--glass-specular), var(--glass-shadow-hover);
-    transform: translateY(-4px);
+    transform: translateY(-2px);
   }
-  .glass-card::after {
-    content: '';
-    position: absolute;
-    top: 0; left: 0;
-    width: 50%; height: 100%;
-    z-index: 1;
-    pointer-events: none;
-    background: linear-gradient(to right, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .07) 50%, rgba(255, 255, 255, 0) 100%);
-    transform: skewX(-18deg) translateX(-200%);
-    transition: transform .65s ease;
-  }
-  .glass-card:hover::after { transform: skewX(-18deg) translateX(500%); }
-
   .glass-row {
     position: relative;
     overflow: hidden;
@@ -190,42 +199,35 @@ html, body {
     border: 1px solid var(--glass-border);
     border-radius: 20px;
     box-shadow: var(--glass-specular), var(--glass-shadow);
-    transition: background .25s ease, border-color .25s ease;
+    transition: background .2s ease, border-color .2s ease;
   }
   .glass-row:hover { background: var(--glass-bg-hover); border-color: var(--glass-border-hover); }
-
   .glass-nav {
     background: var(--glass-nav-bg);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    backdrop-filter: blur(24px) saturate(180%);
-    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.06) inset;
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
   }
-
   .glass-heavy {
     background: var(--glass-heavy-bg);
     -webkit-backdrop-filter: var(--glass-heavy-blur);
     backdrop-filter: var(--glass-heavy-blur);
-    border: 1px solid var(--glass-heavy-border);
-    border-radius: 28px;
+    border: 2px solid var(--glass-heavy-border);
+    border-radius: 24px;
     box-shadow: var(--glass-specular), var(--glass-shadow);
   }
-
   .glass-menu {
     background: var(--glass-menu-bg);
-    -webkit-backdrop-filter: blur(28px) saturate(200%);
-    backdrop-filter: blur(28px) saturate(200%);
-    border: 1px solid var(--glass-border);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 2px solid var(--color-edge);
     border-radius: 20px;
-    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.18) inset, 0 20px 60px rgba(0, 0, 0, 0.40);
+    box-shadow: var(--glass-shadow-hover);
     overflow: hidden;
   }
-
   .glass-input {
     width: 100%;
     background: var(--glass-input-bg);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border: 1px solid var(--glass-input-border);
+    border: 2px solid var(--color-edge);
     border-radius: 999px;
     color: var(--color-fg);
     padding: .7rem 1.25rem;
@@ -235,43 +237,41 @@ html, body {
   .glass-input::placeholder { color: var(--color-placeholder); }
   .glass-input:focus {
     background: var(--glass-bg-hover);
-    border-color: var(--glass-input-focus-border);
-    box-shadow: 0 0 0 3px var(--glass-input-focus-ring), var(--glass-specular);
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 3px var(--glass-input-focus-ring);
     outline: none;
   }
-
+  /* Habitz-inspired buttons: pill, 2px outline, hard offset shadow that the
+     button sinks into when pressed. No min-height on purpose: icon buttons are
+     sized with h-10 w-10 and must stay round. */
   .btn-primary {
     display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
     background: var(--color-accent);
     color: var(--color-on-accent);
-    border: none;
+    border: 2px solid var(--color-shadow-ink);
     border-radius: 999px;
-    padding: .7rem 1.6rem;
-    font-weight: 600;
+    padding: .7rem 1.5rem;
+    font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-    transition: transform .18s cubic-bezier(.34, 1.56, .64, 1), filter .18s ease, box-shadow .18s ease;
+    box-shadow: 0 4px 0 var(--color-shadow-ink);
+    transition: transform .12s ease, box-shadow .12s ease;
   }
-  .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.1); }
-  .btn-primary:active { transform: translateY(1px) scale(.97); transition-duration: .08s; }
-
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 5px 0 var(--color-shadow-ink); }
+  .btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--color-shadow-ink); transition-duration: .06s; }
   .btn-glass {
     display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
     background: var(--glass-bg);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border: 1px solid var(--glass-border);
+    border: 2px solid var(--color-edge);
     border-radius: 999px;
-    padding: .65rem 1.5rem;
+    padding: .7rem 1.5rem;
     color: var(--color-fg);
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
-    box-shadow: var(--glass-specular);
-    transition: background .2s ease, border-color .2s ease, transform .18s cubic-bezier(.34, 1.56, .64, 1);
+    box-shadow: 0 4px 0 var(--color-shadow-ink);
+    transition: background .12s ease, transform .12s ease, box-shadow .12s ease;
   }
-  .btn-glass:hover { background: var(--glass-bg-hover); border-color: var(--glass-border-hover); transform: translateY(-2px); }
-  .btn-glass:active { transform: translateY(1px) scale(.97); transition-duration: .08s; }
-
+  .btn-glass:hover { background: var(--color-muted); transform: translateY(-1px); box-shadow: 0 5px 0 var(--color-shadow-ink); }
+  .btn-glass:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--color-shadow-ink); transition-duration: .06s; }
   /* ui-ux-pro-max disabled-state rule: an unavailable action must read as
      unavailable — it keeps neither the hover lift nor the hover brightness.
      Source order (after :hover/:active, equal specificity) makes this win. */
@@ -283,29 +283,44 @@ html, body {
     filter: none;
     box-shadow: none;
   }
-
   .glass-pill {
     display: inline-flex; align-items: center; gap: .375rem;
     background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
+    border: 1.5px solid var(--color-edge-soft);
     border-radius: 999px;
-    box-shadow: var(--glass-specular);
     color: var(--color-fg);
     transition: background .2s ease, border-color .2s ease;
   }
-  .glass-pill:hover { background: var(--glass-bg-hover); border-color: var(--glass-border-hover); }
-
+  .glass-pill:hover { background: var(--color-muted); border-color: var(--color-edge); }
+  /* Choice chips (type, difficulty, weekdays, icons, intentions). The selected
+     look is driven by aria-pressed, so what you see is the state of record. */
+  .chip {
+    display: inline-flex; align-items: center; justify-content: center; gap: .25rem;
+    min-height: 44px; min-width: 44px;
+    background: var(--glass-bg);
+    border: 2px solid var(--color-edge-soft);
+    border-radius: 999px;
+    color: var(--color-fg);
+    font-weight: 600;
+    transition: background .12s ease, border-color .12s ease;
+  }
+  .chip:hover { background: var(--color-muted); }
+  .chip[aria-pressed="true"] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    border-color: var(--color-edge);
+  }
   .skeleton {
     position: relative;
     overflow: hidden;
-    background: var(--glass-bg);
+    background: var(--color-muted);
     border-radius: 16px;
   }
   .skeleton::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(100deg, rgba(255, 255, 255, 0) 20%, rgba(255, 255, 255, .07) 50%, rgba(255, 255, 255, 0) 80%);
+    background: linear-gradient(100deg, rgba(255, 255, 255, 0) 20%, rgba(255, 255, 255, .45) 50%, rgba(255, 255, 255, 0) 80%);
     background-size: 200% 100%;
     animation: skeleton-sweep 1.8s linear infinite;
   }
@@ -338,9 +353,7 @@ html, body {
   pointer-events: none;
   background: var(--color-bg);
 }
-[data-theme="dark"] .bg-scene {
-  background: linear-gradient(160deg, #100d0a 0%, #1c1510 100%);
-}
+
 .blob {
   position: absolute;
   border-radius: 50%;

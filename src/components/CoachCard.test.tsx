@@ -117,4 +117,9 @@ describe('CoachCard', () => {
     expect(screen.getByRole('region', { name: 'Coach' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
   });
+  it('is a blush encouragement card (UI refresh) and keeps its accessible name', () => {
+    render(<CoachCard insights={[insight()]} habits={[habit()]} date={todayKey()} />);
+    const card = screen.getByRole('region', { name: 'Coach' });
+    expect(card.className).toContain('bg-[var(--color-blush)]');
+  });
 });

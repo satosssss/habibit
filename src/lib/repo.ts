@@ -113,6 +113,37 @@ export async function putEntry(habitId: string, date: string, value: number): Pr
   return entry;
 }
 
+/**
+ * UI refresh: the Undo pill. Puts an entry back the way it was before ONE
+ * change, but only while the entry still holds the value that change wrote
+ * (`expected`). If anything else has touched it since, Undo does nothing, so it
+ * can never overwrite newer data. `previous === undefined` means there was no
+ * entry before, so the entry is removed (with a tombstone) rather than left
+ * behind as a recorded zero. Returns whether it restored.
+ */
+export async function undoEntry(
+  habitId: string, date: string, expected: number, previous: number | undefined,
+): Promise<boolean> {
+  await ensureDb();
+  const id = `${habitId}_${date}`;
+  return db.transaction('rw', db.habits, db.entries, db.tombstones, async () => {
+    const current = await db.entries.get(id);
+    if (!current || current.value !== expected) return false;
+    if (previous === undefined) {
+      await db.entries.delete(id);
+      await recordDeletes('entry', [id]);
+      return true;
+    }
+    const habit = await db.habits.get(habitId);
+    const safe = Number.isFinite(previous) ? Math.max(0, previous) : 0;
+    await db.entries.put({
+      ...current,
+      value: habit ? clampedValue(habit, safe) : safe,
+      timestamp: Date.now(),
+    });
+    return true;
+  });
+}
 export async function clearAll(): Promise<void> {
   await ensureDb();
   await resetDb();

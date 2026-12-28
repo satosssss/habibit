@@ -62,4 +62,16 @@ describe('StreakStrip (slice E R2)', () => {
     expect(within(strip()).getByText('2 days')).toBeInTheDocument();
     expect(within(strip()).getByText('2 of 2 habits on a streak')).toBeInTheDocument();
   });
+  it('lays the three summaries out two-across on a phone, best streak on its own row (UI refresh)', () => {
+    const t = todayKey();
+    render(<StreakStrip habits={[habit()]} entries={[entry(t)]} today={t} />);
+    const s = strip();
+    expect(s.className).toContain('grid-cols-2');
+    expect(s.className).toContain('sm:grid-cols-3');
+    const cards = s.querySelectorAll(':scope > div');
+    expect(cards).toHaveLength(3);
+    expect(cards[0].className).toContain('col-span-2');
+    expect(cards[0].className).toContain('sm:col-span-1');
+    expect(cards[1].className).not.toContain('col-span-2');
+  });
 });

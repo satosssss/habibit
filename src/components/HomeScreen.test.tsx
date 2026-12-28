@@ -240,7 +240,7 @@ describe('shared all-time streak (R1)', () => {
 });
 
 // Spec R1: the quantity write path — step to the target, then the control stops.
-it('steps up to the target and then disables the stepper (R1)', async () => {
+it('steps up to the target and then the +1 gives way to the done check (R1)', async () => {
   const h = habit({ name: 'Drink Water', type: 'quantity', target: 8, unit: 'cups' });
   await putHabit(h);
   await putEntry(h.id, todayKey(), 7);
@@ -250,7 +250,8 @@ it('steps up to the target and then disables the stepper (R1)', async () => {
   await waitFor(async () => {
     expect((await loadDay(todayKey())).find((e) => e.habitId === h.id)?.value).toBe(8);
   });
-  expect(await screen.findByRole('button', { name: /add one cups/i })).toBeDisabled();
+  expect(await screen.findByRole('button', { name: 'Mark Drink Water not done' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /add one cups/i })).not.toBeInTheDocument();
 });
 
 // Spec §9: the timer row's write path — opening the modal at the full duration.
@@ -327,14 +328,16 @@ it('routes the empty-state CTA through the client router (R2)', async () => {
   expect(cta).toHaveAttribute('data-next-link');   // next/link, not a bare <a>
 });
 
-// Slice A2 R1/R2: the check button completes quantity rows and celebrates.
-it('completes a quantity habit from its check button and celebrates (A2)', async () => {
+// Slice A2 R1/R2 (UI refresh): a quantity row completes from +1 or from the
+// exact-value sheet, celebrates, and the done check unticks it.
+it('completes a quantity habit from the exact-value sheet and celebrates (A2)', async () => {
   const h = habit({ name: 'Drink Water', type: 'quantity', target: 8, unit: 'cups' });
   await putHabit(h);
   const { NavShell } = await import('./NavShell');
   render(<NavShell><HomeScreen date={todayKey()} /></NavShell>);
-  const check = await screen.findByRole('button', { name: 'Mark Drink Water done' });
-  check.click();
+  fireEvent.click(await screen.findByRole('button', { name: 'Set exact value for Drink Water' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Full' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(async () => {
     expect((await loadDay(todayKey())).find((e) => e.habitId === h.id)?.value).toBe(8);
   });
@@ -345,8 +348,7 @@ it('completes a quantity habit from its check button and celebrates (A2)', async
     expect((await loadDay(todayKey())).find((e) => e.habitId === h.id)?.value).toBe(0);
   });
 });
-
-it('celebrates when a stepper crosses the target, then stops at the cap (A2)', async () => {
+it('celebrates when +1 crosses the target, then +1 gives way to the done check (A2)', async () => {
   const h = habit({ name: 'Drink Water', type: 'quantity', target: 8, unit: 'cups' });
   await putHabit(h);
   await putEntry(h.id, todayKey(), 7);
@@ -357,7 +359,8 @@ it('celebrates when a stepper crosses the target, then stops at the cap (A2)', a
     expect((await loadDay(todayKey())).find((e) => e.habitId === h.id)?.value).toBe(8);
   });
   expect(await screen.findByTestId('completion-toast')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /add one cups/i })).toBeDisabled(); // cap: no further write
+  expect(screen.queryByRole('button', { name: /add one cups/i })).not.toBeInTheDocument();   // cap: no way to write past it
+  expect(screen.getByRole('button', { name: 'Mark Drink Water not done' })).toBeInTheDocument();
 });
 
 it('celebrates when the exact-value sheet saves a full target (A2)', async () => {
@@ -446,5 +449,136 @@ describe('coach card (coach spec R3)', () => {
     render(<HomeScreen date={addDays(todayKey(), -1)} />);
     await screen.findAllByText('Slippery');
     expect(screen.queryByRole('region', { name: 'Coach' })).not.toBeInTheDocument();
+  });
+});
+// UI refresh: the Undo pill. One toast slot; Undo restores the exact previous
+// state (including "no entry yet") and never overwrites newer data.
+describe('Undo pill (UI refresh)', () => {
+  const water = () => habit({ name: 'Drink Water', type: 'quantity', target: 8, unit: 'cups' });
+  const entryOf = async (id: string) => (await loadDay(todayKey())).find((e) => e.habitId === id);
+  const mount = async () => {
+    const { NavShell } = await import('./NavShell');
+    return render(<NavShell><HomeScreen date={todayKey()} /></NavShell>);
+  };
+
+  it('+1 shows what the count is now, and Undo removes the entry it created (absence restored)', async () => {
+    const h = water();
+    await putHabit(h);
+    await mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add one cups' }));
+    expect(await screen.findByTestId('undo-toast')).toHaveTextContent('Drink Water: 1/8 cups');
+    await waitFor(async () => expect((await entryOf(h.id))?.value).toBe(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect(await entryOf(h.id)).toBeUndefined());
+    expect(screen.queryByTestId('undo-toast')).not.toBeInTheDocument();
+    expect(await screen.findByText('Every day, 0/8 cups')).toBeInTheDocument();
+  });
+
+  it('Undo after several taps takes back only the last one', async () => {
+    const h = water();
+    await putHabit(h);
+    await putEntry(h.id, todayKey(), 2);
+    await mount();
+    const plus = await screen.findByRole('button', { name: 'Add one cups' });
+    fireEvent.click(plus);
+    await waitFor(async () => expect((await entryOf(h.id))?.value).toBe(3));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add one cups' }));
+    await waitFor(async () => expect((await entryOf(h.id))?.value).toBe(4));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect((await entryOf(h.id))?.value).toBe(3));
+  });
+
+  it('a completion keeps the celebration and still offers Undo, which restores the previous count', async () => {
+    const h = water();
+    await putHabit(h);
+    await putEntry(h.id, todayKey(), 7);
+    await mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add one cups' }));
+    const toast = await screen.findByTestId('completion-toast');
+    expect(toast).toHaveTextContent('Nice work — Drink Water is done!');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect((await entryOf(h.id))?.value).toBe(7));
+    expect(await screen.findByRole('button', { name: 'Add one cups' })).toBeInTheDocument();   // +1 is back
+  });
+
+  it('unticking offers Undo (no celebration), and Undo ticks it again', async () => {
+    const h = habit({ name: 'Take a Cold Shower' });
+    await putHabit(h);
+    await putEntry(h.id, todayKey(), 1);
+    await mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark Take a Cold Shower not done' }));
+    expect(await screen.findByTestId('undo-toast')).toHaveTextContent('Take a Cold Shower marked not done');
+    expect(screen.queryByTestId('completion-toast')).not.toBeInTheDocument();
+    await waitFor(async () => expect((await entryOf(h.id))?.value).toBe(0));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect((await entryOf(h.id))?.value).toBe(1));
+  });
+
+  it('saving a number in the exact-value sheet is undoable too', async () => {
+    const h = water();
+    await putHabit(h);
+    await putEntry(h.id, todayKey(), 2);
+    await mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Set exact value for Drink Water' }));
+    fireEvent.change(screen.getByLabelText(/amount/i), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect((await entryOf(h.id))?.value).toBe(5));
+    expect(await screen.findByTestId('undo-toast')).toHaveTextContent('Drink Water: 5/8 cups');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect((await entryOf(h.id))?.value).toBe(2));
+  });
+
+  it('Undo never overwrites a value that changed after the toast appeared', async () => {
+    const h = water();
+    await putHabit(h);
+    await mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add one cups' }));
+    await waitFor(async () => expect((await entryOf(h.id))?.value).toBe(1));
+    await putEntry(h.id, todayKey(), 6);                       // changed behind the toast's back
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect((await entryOf(h.id))?.value).toBe(6);
+  });
+
+  it('a failed write shows no toast at all, undo or celebration', async () => {
+    const h = habit({ name: 'Take a Cold Shower' });
+    await putHabit(h);
+    const repo = await import('@/lib/repo');
+    vi.spyOn(repo, 'putEntry').mockImplementationOnce(() => Promise.reject(new Error('quota exceeded')));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await mount();
+    fireEvent.click(await screen.findByRole('button', { name: /mark take a cold shower done/i }));
+    expect(await screen.findByTestId('write-error')).toBeInTheDocument();
+    expect(screen.queryByTestId('undo-toast')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('completion-toast')).not.toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it('saving the same number again changes nothing, so there is nothing to undo', async () => {
+    const h = water();
+    await putHabit(h);
+    await putEntry(h.id, todayKey(), 4);
+    await mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Set exact value for Drink Water' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(screen.queryByTestId('undo-toast')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('completion-toast')).not.toBeInTheDocument();
+  });
+
+  it('works on a past day too', async () => {
+    const day = addDays(todayKey(), -2);
+    const h = water();
+    await putHabit(h);
+    const { NavShell } = await import('./NavShell');
+    render(<NavShell><HomeScreen date={day} /></NavShell>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add one cups' }));
+    await waitFor(async () => {
+      expect((await loadDay(day)).find((e) => e.habitId === h.id)?.value).toBe(1);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(async () => {
+      expect((await loadDay(day)).find((e) => e.habitId === h.id)).toBeUndefined();
+    });
   });
 });

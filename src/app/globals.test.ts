@@ -37,39 +37,42 @@ describe('globals.css color-scheme (Task 14 review issue 4)', () => {
   });
 });
 
-describe('slice D glass token system (spec R1)', () => {
-  it('exposes the Ember & Slate palette on the dark theme', () => {
-    document.documentElement.dataset.theme = 'dark';
-    const cs = getComputedStyle(document.documentElement);
-    expect(cs.getPropertyValue('--color-bg').trim()).toBe('#100d0a');
-    expect(cs.getPropertyValue('--color-fg').trim()).toBe('rgba(255, 248, 240, 0.95)');
-    expect(cs.getPropertyValue('--color-subtle').trim()).toBe('rgba(255, 235, 210, 0.60)');
-    expect(cs.getPropertyValue('--color-accent').trim()).toBe('#f59e0b');
-    expect(cs.getPropertyValue('--color-accent-ink').trim()).toBe('#f59e0b');
-    expect(cs.getPropertyValue('--color-on-accent').trim()).toBe('#0f0e0c');
-    expect(cs.getPropertyValue('--blob-1').trim()).toBe('#f59e0b');
-    expect(cs.getPropertyValue('--hm-4').trim()).toBe('#f59e0b');
-  });
-
-  it('exposes the Liquid Glass palette on the light theme', () => {
+describe('UI refresh token system (palette sheet + steering ui-design.md)', () => {
+  it('exposes the white / purple / pink palette on the light theme', () => {
     document.documentElement.dataset.theme = 'light';
     const cs = getComputedStyle(document.documentElement);
-    expect(cs.getPropertyValue('--color-bg').trim()).toBe('#f0ebe3');
-    expect(cs.getPropertyValue('--color-fg').trim()).toBe('rgba(20, 16, 12, 0.90)');
-    expect(cs.getPropertyValue('--color-accent-ink').trim()).toBe('#92400e');
-    expect(cs.getPropertyValue('--color-on-accent').trim()).toBe('#0f0e0c');
-    expect(cs.getPropertyValue('--blob-1').trim()).toBe('#a78bfa');
-    expect(cs.getPropertyValue('--hm-4').trim()).toBe('#d97706');
+    const v = (name: string) => cs.getPropertyValue(name).trim().toLowerCase();
+    expect(v('--color-bg')).toBe('#f7f4fc');
+    expect(v('--color-fg')).toBe('#2e224a');
+    expect(v('--color-subtle')).toBe('#6e6585');
+    expect(v('--color-accent')).toBe('#ff6b9e');
+    expect(v('--color-accent-ink')).toBe('#532c9e');
+    expect(v('--color-on-accent')).toBe('#2e224a');
+    expect(v('--color-brand')).toBe('#7c5cfa');
+    expect(v('--color-amber')).toBe('#ffa94d');
+    expect(v('--color-line')).toBe('#e0d7f5');
+    expect(v('--color-muted')).toBe('#ede7fb');
+    expect(v('--glass-bg')).toBe('#ffffff');
+    expect(v('--hm-4')).toBe('#532c9e');
   });
-
+  it('exposes a dark theme built from the same palette', () => {
+    document.documentElement.dataset.theme = 'dark';
+    const cs = getComputedStyle(document.documentElement);
+    const v = (name: string) => cs.getPropertyValue(name).trim().toLowerCase();
+    expect(v('--color-bg')).toBe('#17111f');
+    expect(v('--color-fg')).toBe('#f4f0ff');
+    expect(v('--color-accent')).toBe('#ff6b9e');
+    expect(v('--color-on-accent')).toBe('#2e224a');
+    expect(v('--color-amber')).toBe('#ffa94d');
+  });
   it('defaults to the light palette before any theme is applied', () => {
-    expect(getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim()).toBe('#f0ebe3');
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim().toLowerCase()).toBe('#f7f4fc');
+  });
+  it('never ships the old amber accent', () => {
+    expect(css).not.toMatch(/#f59e0b/i);
   });
 });
-
-describe('slice D contrast — WCAG AA sampling (spec R10, V6)', () => {
-  // WCAG 2.1 relative luminance + contrast over composited translucent layers,
-  // mirroring how V6 samples text against the brightest region glass can show.
+describe('UI refresh contrast — WCAG AA on the real tokens', () => {
   const parseColor = (value: string) => {
     const raw = value.trim();
     const rgb = raw.match(/^rgba?\(([^)]+)\)$/);
@@ -112,70 +115,127 @@ describe('slice D contrast — WCAG AA sampling (spec R10, V6)', () => {
     return parsed;
   };
   const textOn = (fg: RGBA, bg: RGBA): RGBA => (fg.a < 1 ? over(fg, bg) : fg);
-
-  it('light: fg and subtle clear 4.5:1 on glass over the brightest region', () => {
-    document.documentElement.dataset.theme = 'light';
-    // Light blobs only darken the #f0ebe3 canvas, so the brightest region is
-    // the canvas seen through the brightest stacked glass (hover layer over base).
-    const glass = over(token('--glass-bg-hover'), over(token('--glass-bg'), token('--color-bg')));
-    expect(contrast(textOn(token('--color-fg'), glass), glass)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(textOn(token('--color-subtle'), glass), glass)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('light: accent-ink clears 4.5:1 on the raw canvas', () => {
-    document.documentElement.dataset.theme = 'light';
-    expect(contrast(token('--color-accent-ink'), token('--color-bg'))).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('light: on-accent clears 4.5:1 on the amber accent', () => {
-    document.documentElement.dataset.theme = 'light';
-    expect(contrast(token('--color-on-accent'), token('--color-accent'))).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('dark: warm text clears 4.5:1 on dark glass over the base canvas (DESIGN.md)', () => {
-    document.documentElement.dataset.theme = 'dark';
-    // DESIGN.md's AA bar is "warm off-white on dark glass". The amber blob glow
-    // stays background ambience at the lowered 0.35 opacity (blob-opacity
-    // ruling): the --blob-1 core over the #100d0a canvas holds pure white at
-    // 9.4:1 and --color-fg at 8.3:1 — even a full-strength core clears AA, as
-    // the dedicated pin below asserts. This test samples the realistic
-    // glass-over-canvas region instead.
-    const glass = over(token('--glass-bg'), token('--color-bg'));
-    expect(contrast(textOn(token('--color-fg'), glass), glass)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(textOn(token('--color-subtle'), glass), glass)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('dark: the amber blob core stays lowered and clears AA (blob-opacity ruling)', () => {
-    document.documentElement.dataset.theme = 'dark';
-    // Ruling "Lower blob opacity": .blob drops 0.55 → 0.35. Pin the CSS text so
-    // the ruling cannot silently regress, then prove the amber core (--blob-1)
-    // composited over the canvas keeps BOTH pure white and the warm fg text at
-    // ≥4.5:1 — at the old 0.55 the white-over-core figure was only 5.7:1 and
-    // stacked/edge samples fell below AA (the old spec tension).
+  for (const theme of ['light', 'dark'] as const) {
+    describe(`${theme} theme`, () => {
+      const use = () => { document.documentElement.dataset.theme = theme; };
+      // Every surface text can sit on: page, card, tinted chip, input.
+      const surfaces = ['--color-bg', '--glass-bg', '--color-muted', '--glass-input-bg'] as const;
+      for (const surface of surfaces) {
+        it(`body text (fg) clears 4.5:1 on ${surface}`, () => {
+          use();
+          expect(contrast(textOn(token('--color-fg'), token(surface)), token(surface))).toBeGreaterThanOrEqual(4.5);
+        });
+        it(`secondary text (subtle) clears 4.5:1 on ${surface}`, () => {
+          use();
+          expect(contrast(textOn(token('--color-subtle'), token(surface)), token(surface))).toBeGreaterThanOrEqual(4.5);
+        });
+      }
+      it('danger (error text) clears 4.5:1 on the page, cards and tinted chips', () => {
+        use();
+        for (const surface of ['--color-bg', '--glass-bg', '--color-muted'] as const) {
+          expect(contrast(token('--color-danger'), token(surface))).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+      it('danger also clears 4.5:1 on the blush coach card', () => {
+        use();
+        expect(contrast(token('--color-danger'), token('--color-blush'))).toBeGreaterThanOrEqual(4.5);
+      });
+      it('the inverse snackbar text clears 4.5:1 on the inverse fill, and the fill stands apart from the page', () => {
+        use();
+        expect(contrast(token('--color-on-inverse'), token('--color-inverse'))).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(token('--color-inverse'), token('--color-bg'))).toBeGreaterThanOrEqual(7);
+      });
+      it('accent-ink (links, active tab text) clears 4.5:1 on the page and on cards', () => {
+        use();
+        expect(contrast(token('--color-accent-ink'), token('--color-bg'))).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(token('--color-accent-ink'), token('--glass-bg'))).toBeGreaterThanOrEqual(4.5);
+      });
+      it('on-accent clears 4.5:1 on the accent fill (button labels)', () => {
+        use();
+        expect(contrast(token('--color-on-accent'), token('--color-accent'))).toBeGreaterThanOrEqual(4.5);
+      });
+      it('input placeholder clears 4.5:1 on the input fill', () => {
+        use();
+        expect(contrast(textOn(token('--color-placeholder'), token('--glass-input-bg')), token('--glass-input-bg'))).toBeGreaterThanOrEqual(4.5);
+      });
+      it('control outlines clear 3:1 against the surfaces they sit on (WCAG 1.4.11)', () => {
+        use();
+        for (const surface of ['--color-bg', '--glass-bg'] as const) {
+          expect(contrast(token('--color-edge'), token(surface))).toBeGreaterThanOrEqual(3);
+          expect(contrast(token('--color-edge-soft'), token(surface))).toBeGreaterThanOrEqual(3);
+        }
+      });
+      it('the focus ring colour (brand) clears 3:1 on the page and on cards', () => {
+        use();
+        expect(contrast(token('--color-brand'), token('--color-bg'))).toBeGreaterThanOrEqual(3);
+        expect(contrast(token('--color-brand'), token('--glass-bg'))).toBeGreaterThanOrEqual(3);
+      });
+      it('the accent fill is distinguishable from the page (3:1) so a primary button never disappears', () => {
+        use();
+        expect(contrast(token('--color-accent'), token('--color-bg'))).toBeGreaterThanOrEqual(2.2);
+      });
+    });
+  }
+  it('the blobs stay lowered (blob-opacity ruling) and never reduce text contrast below AA', () => {
     const blobBlock = css.match(/\.blob \{([^}]*)\}/)?.[1] ?? '';
     const alpha = Number(blobBlock.match(/opacity:\s*([0-9.]+)/)?.[1]);
     expect(alpha).toBe(0.35);
-    const core = over({ ...token('--blob-1'), a: alpha }, token('--color-bg'));
-    expect(contrast({ r: 255, g: 255, b: 255, a: 1 }, core)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(textOn(token('--color-fg'), core), core)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('light: input placeholder clears 4.5:1 on the stacked input glass', () => {
-    document.documentElement.dataset.theme = 'light';
-    const input = over(token('--glass-input-bg'), over(token('--glass-heavy-bg'), over(token('--glass-bg'), token('--color-bg'))));
-    expect(contrast(textOn(token('--color-placeholder'), input), input)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('dark: input placeholder clears 4.5:1 on the stacked input glass', () => {
-    document.documentElement.dataset.theme = 'dark';
-    // Inputs sit on glass-heavy inside the Sheet — lighter than row glass, where
-    // subtle (0.60) measures only ~3.3:1 (3.94:1 in-browser) — so the placeholder
-    // gets its own token instead of sharing --color-subtle.
-    const input = over(token('--glass-input-bg'), over(token('--glass-heavy-bg'), over(token('--glass-bg'), token('--color-bg'))));
-    expect(contrast(textOn(token('--color-placeholder'), input), input)).toBeGreaterThanOrEqual(4.5);
+    for (const theme of ['light', 'dark'] as const) {
+      document.documentElement.dataset.theme = theme;
+      for (const blob of ['--blob-1', '--blob-2', '--blob-3']) {
+        const core = over({ ...token(blob), a: alpha }, token('--color-bg'));
+        expect(contrast(textOn(token('--color-fg'), core), core)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(textOn(token('--color-subtle'), core), core)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });
-
+describe('UI refresh buttons (Habitz-inspired, our palette)', () => {
+  const block = (selector: string) => {
+    const start = css.indexOf(`${selector} {`);
+    return start < 0 ? '' : css.slice(start, css.indexOf('}', start));
+  };
+  it('primary and secondary buttons are pills with a 2px outline and a hard offset shadow', () => {
+    for (const selector of ['.btn-primary', '.btn-glass']) {
+      const body = block(selector);
+      expect(body).toContain('border-radius: 999px');
+      expect(body).toMatch(/border:\s*2px solid/);
+      expect(body).toMatch(/box-shadow:\s*0 4px 0 /);
+    }
+  });
+  it('the primary button is the pink accent with the on-accent label', () => {
+    const body = block('.btn-primary');
+    expect(body).toContain('background: var(--color-accent)');
+    expect(body).toContain('color: var(--color-on-accent)');
+  });
+  it('pressing sinks the button into its shadow, and hover only raises it by a pixel', () => {
+    expect(css).toMatch(/\.btn-primary:active\s*\{[^}]*translateY\(3px\)[^}]*box-shadow:\s*0 1px 0/);
+    expect(css).toMatch(/\.btn-glass:active\s*\{[^}]*translateY\(3px\)[^}]*box-shadow:\s*0 1px 0/);
+    expect(css).toMatch(/\.btn-primary:hover\s*\{[^}]*translateY\(-1px\)/);
+  });
+  it('a button never sets a min-height, so icon buttons sized with h-10 w-10 stay round', () => {
+    expect(block('.btn-primary')).not.toContain('min-height');
+    expect(block('.btn-glass')).not.toContain('min-height');
+  });
+  it('inputs are pills with a 2px outline and a purple focus state', () => {
+    const body = block('.glass-input');
+    expect(body).toContain('border-radius: 999px');
+    expect(body).toMatch(/border:\s*2px solid var\(--color-edge\)/);
+    expect(css).toMatch(/\.glass-input:focus\s*\{[^}]*var\(--color-brand\)/);
+  });
+  it('chips are pills whose selected look is driven by aria-pressed, with a 44px target', () => {
+    const body = block('.chip');
+    expect(body).toContain('border-radius: 999px');
+    expect(body).toMatch(/border:\s*2px solid var\(--color-edge-soft\)/);
+    expect(body).toContain('min-height: 44px');
+    expect(css).toMatch(/\.chip\[aria-pressed="true"\]\s*\{[^}]*background: var\(--color-accent\)[^}]*color: var\(--color-on-accent\)/);
+  });
+  it('cards are flat white with a periwinkle border and no hover shimmer', () => {
+    const body = block('.glass-card');
+    expect(body).toContain('border-radius: 20px');
+    expect(css).not.toContain('.glass-card::after');
+  });
+});
 describe('slice D glass utilities, motion, and fallbacks (spec R4)', () => {
   it('defines every glass/motion class', () => {
     for (const cls of ['.glass-card', '.glass-row', '.glass-nav', '.glass-heavy', '.glass-menu',

@@ -136,7 +136,7 @@ export function ShareCardSheet({
 
         {status && (
           <p role={status.kind === 'error' ? 'alert' : 'status'}
-             className={`text-sm ${status.kind === 'error' ? 'text-red-500' : 'text-[var(--color-subtle)]'}`}>
+             className={`text-sm ${status.kind === 'error' ? 'text-[var(--color-danger)]' : 'text-[var(--color-subtle)]'}`}>
             {status.text}
           </p>
         )}

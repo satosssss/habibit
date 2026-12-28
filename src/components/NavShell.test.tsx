@@ -100,7 +100,7 @@ describe('NavShell (slice E R1)', () => {
     expect(screen.getByText('content')).toBeInTheDocument();
   });
 
-  it('frosts both nav variants and drops the opaque canvas (slice D R5)', () => {
+  it('keeps the glass-nav surface on both nav variants and never paints an opaque canvas (slice D R5)', () => {
     const { container } = render(<NavShell><main>c</main></NavShell>);
     const navs = container.querySelectorAll('nav[aria-label="Primary"]');
     expect(navs).toHaveLength(2);
@@ -108,17 +108,44 @@ describe('NavShell (slice E R1)', () => {
       expect(nav.className).toContain('glass-nav');
       expect(nav.className).not.toContain('bg-[var(--color-bg)]');
     }
-    expect(navs[0].className).toContain('border-r');
-    expect(navs[1].className).toContain('border-t');
+    expect(navs[0].className).toContain('border-r');            // tablet rail / desktop sidebar
   });
-
-  it('prints active tabs with the on-accent/ink tokens (slice D R1 contrast)', () => {
+  it('renders the phone bar as a floating pill with an outline and a hard shadow (UI refresh)', () => {
+    const { container } = render(<NavShell><main>c</main></NavShell>);
+    const pill = container.querySelectorAll('nav[aria-label="Primary"]')[1];
+    for (const cls of ['fixed', 'inset-x-3', 'rounded-full', 'border-2', 'md:hidden', 'shadow-[0_4px_0_var(--color-shadow-ink)]']) {
+      expect(pill.className).toContain(cls);
+    }
+    expect(pill.className).not.toContain('border-t');
+    expect(pill.className).toContain('env(safe-area-inset-bottom)');
+  });
+  it('gives every phone tab a 48px target and keeps the label (accessible names unchanged)', () => {
+    const { container } = render(<NavShell><main>c</main></NavShell>);
+    const pill = container.querySelectorAll('nav[aria-label="Primary"]')[1];
+    const links = pill.querySelectorAll('a');
+    expect(links).toHaveLength(5);
+    for (const link of links) {
+      expect(link.className).toContain('min-h-12');
+      expect(link.textContent?.trim().length).toBeGreaterThan(0);
+    }
+  });
+  it('lights the active tab with the accent fill and on-accent label, everyone else subtle (contrast)', () => {
     render(<NavShell><main>c</main></NavShell>);
-    const home = screen.getAllByRole('link', { name: 'Home' });   // [0] sidebar, [1] bottom bar
-    expect(home[0].className).toContain('bg-[var(--color-accent)]');
-    expect(home[0].className).toContain('text-[var(--color-on-accent)]');
-    expect(home[1].className).toContain('text-[var(--color-accent-ink)]');
-    expect(home[1].className).not.toContain('text-[var(--color-accent)]');
+    const home = screen.getAllByRole('link', { name: 'Home' });   // [0] sidebar, [1] phone pill
+    for (const link of home) {
+      expect(link.className).toContain('bg-[var(--color-accent)]');
+      expect(link.className).toContain('text-[var(--color-on-accent)]');
+    }
+    const insights = screen.getAllByRole('link', { name: 'Insights' })[1];
+    expect(insights.className).toContain('text-[var(--color-subtle)]');
+    expect(insights.className).not.toContain('bg-[var(--color-accent)]');
+  });
+  it('styles the Add habit control and the FAB as outlined buttons with a hard shadow', () => {
+    render(<NavShell><main>c</main></NavShell>);
+    expect(screen.getByRole('link', { name: 'Add habit' }).className).toContain('btn-primary');
+    const fabEl = fab()!;
+    expect(fabEl.className).toContain('border-2');
+    expect(fabEl.className).toContain('shadow-[0_4px_0_var(--color-shadow-ink)]');
   });
   it('announces when the browser is offline (offline foundation)', () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });

@@ -93,7 +93,7 @@ export function AccountPanel() {
                   className="mt-3 flex min-h-10 items-center gap-2 btn-glass px-4 py-2.5 text-sm font-semibold">
             <LogIn size={15} aria-hidden /> {busy ? 'Opening Google…' : 'Sign in with Google'}
           </button>
-          {error && <p role="alert" className="mt-2 text-xs text-red-500">{error}</p>}
+          {error && <p role="alert" className="mt-2 text-xs text-[var(--color-danger)]">{error}</p>}
         </div>
       )}
       {switched && (
