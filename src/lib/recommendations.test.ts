@@ -70,6 +70,13 @@ describe('recommendationsStale (spec R4)', () => {
     expect(recommendationsStale({
       cache: cache({ dataThrough: '' }), profileUpdatedAt: 0, latestEntryDate: '2026-11-02',
     })).toBe(true);
+  });  it('does not regenerate on an unparsable date (it means no data, not a week of it)', () => {
+    expect(recommendationsStale({
+      cache: cache({ dataThrough: 'garbage' }), profileUpdatedAt: 0, latestEntryDate: '2026-11-30',
+    })).toBe(false);
+    expect(recommendationsStale({
+      cache: cache({ dataThrough: '2026-11-01' }), profileUpdatedAt: 0, latestEntryDate: 'garbage',
+    })).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 import { HABIT_COLORS } from './colors';
-import { addDays, fromKey, todayKey } from './dates';
+import { addDays, daysBetween, todayKey } from './dates';
 import { iconNameFor } from './icons';
 import type { Habit, HabitSuggestion, RecommendationCache } from './types';
 
@@ -52,11 +52,9 @@ export function normalizeSuggestions(value: unknown): HabitSuggestion[] {
 }
 
 /** Days between two day keys; NaN-safe (an unparsable key means "no data"). */
-function daysBetween(from: string, to: string): number {
-  const a = fromKey(from);
-  const b = fromKey(to);
-  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return 0;
-  return Math.round((b.getTime() - a.getTime()) / 86_400_000);
+function daysApart(from: string, to: string): number {
+  const days = daysBetween(from, to);
+  return Number.isNaN(days) ? 0 : days;
 }
 
 /**
@@ -75,7 +73,7 @@ export function recommendationsStale({
   if (profileUpdatedAt > cache.generatedAt) return true;
   if (!latestEntryDate) return false;
   if (!cache.dataThrough) return true;
-  return daysBetween(cache.dataThrough, latestEntryDate) >= REGENERATE_AFTER_DAYS;
+  return daysApart(cache.dataThrough, latestEntryDate) >= REGENERATE_AFTER_DAYS;
 }
 
 export function cacheSuggestions(

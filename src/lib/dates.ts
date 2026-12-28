@@ -24,6 +24,10 @@ export function addDays(key: string, n: number): string {
   return toKey(d);
 }
 
+/** Whole calendar days from `a` to `b` (negative when `b` is earlier). DST-safe: rounds the millisecond gap. */
+export function daysBetween(a: string, b: string): number {
+  return Math.round((fromKey(b).getTime() - fromKey(a).getTime()) / 86_400_000);
+}
 export function todayKey(): string {
   return toKey(new Date());
 }
@@ -84,9 +88,7 @@ export function gridStart(year: number): string {
 /** 0-based week column containing the given date. */
 export function weekColumn(key: string, year: number): number {
   const start = gridStart(year);
-  // round, not floor: DST shifts the millisecond delta off exact day multiples
-  const days = Math.round((fromKey(key).getTime() - fromKey(start).getTime()) / 86_400_000);
-  return Math.floor(days / 7);
+  return Math.floor(daysBetween(start, key) / 7);
 }
 
 export function monthLabelPositions(year: number): Array<{ month: number; column: number }> {

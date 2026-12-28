@@ -1,4 +1,4 @@
-import { addDays, fromKey, isValidDateKey } from './dates';
+import { addDays, daysBetween, isValidDateKey } from './dates';
 
 /**
  * Cycle tracker logic (spec 2026-12-11-cycle-tracker-design.md). Pure: every
@@ -71,11 +71,6 @@ const FERTILE_BEFORE = 5;   // fertile window: 5 days before ovulation, plus the
 const PREMENSTRUAL = 5;
 const PREDICTED_CYCLES = 3;
 const MAX_PERIOD = 10;
-
-/** Whole calendar days from `a` to `b` (negative when b is earlier). DST-safe. */
-export function daysBetween(a: string, b: string): number {
-  return Math.round((fromKey(b).getTime() - fromKey(a).getTime()) / 86_400_000);
-}
 
 export const isPeriodFlow = (flow: unknown): boolean =>
   flow === 'light' || flow === 'medium' || flow === 'heavy';

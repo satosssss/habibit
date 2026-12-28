@@ -2,14 +2,14 @@
 import { CircleHelp, Droplet, Egg } from 'lucide-react';
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import {
-  analyzeCycle, cyclePatterns, daysBetween, FEELING_LABELS, FLOW_LABELS, isPeriodFlow, moodLabel, PATTERN_CYCLES,
+  analyzeCycle, cyclePatterns, FEELING_LABELS, FLOW_LABELS, isPeriodFlow, moodLabel, PATTERN_CYCLES,
   periodRuns, PHASE_LABELS, PHASE_NOTES,
   type CycleDay, type DayMark, type Expected, type Feeling, type Flow, type Phase,
 } from '@/lib/cycle';
 import { logPeriodDay } from '@/lib/cycleActions';
 import { hasSeenCycleHelp, markCycleHelpSeen } from '@/lib/cycleHelp';
 import { listCycleDays } from '@/lib/cycleRepo';
-import { addDays, classifyDate, formatShort, monthGrid, todayKey } from '@/lib/dates';
+import { addDays, classifyDate, daysBetween, formatShort, monthGrid, todayKey } from '@/lib/dates';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { CycleDaySheet } from './CycleDaySheet';
 import { CycleHelp } from './CycleHelp';

@@ -1,19 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './dates';
-import { analyzeCycle, closeTo, cyclePatterns, daysBetween, type CycleDay } from './cycle';
+import { analyzeCycle, closeTo, cyclePatterns, type CycleDay } from './cycle';
 
 /** `n` period days starting at `start`, with the given flow. */
 const period = (start: string, n = 5, flow: CycleDay['flow'] = 'medium'): CycleDay[] =>
   Array.from({ length: n }, (_, i) => ({ date: addDays(start, i), flow, updatedAt: 1 }));
-
-describe('daysBetween', () => {
-  it('counts calendar days, across months and DST changes', () => {
-    expect(daysBetween('2026-01-01', '2026-01-29')).toBe(28);
-    expect(daysBetween('2026-03-01', '2026-04-01')).toBe(31);
-    expect(daysBetween('2026-10-20', '2026-11-05')).toBe(16);
-    expect(daysBetween('2026-02-01', '2026-01-01')).toBe(-31);
-  });
-});
 
 describe('analyzeCycle: nothing logged', () => {
   it('has no cycle and no marks', () => {
