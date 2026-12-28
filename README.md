@@ -55,7 +55,7 @@ Performance is measured, not guessed: `docs/PERF.md` holds the baseline, every a
     src/test/        Vitest setup and test-only helpers
     public/          service worker, offline page, icons
     docs/            specs and plans (docs/superpowers), the performance ledger (docs/PERF.md)
-    .kiro/           design rules (steering/ui-design.md) and the agent skills the project is built with
+    .agents/         agent skills (skills/) and the UI design rules (rules/ui-design.md), read by Antigravity and other agents
 
 **Data flow.** Components never read or write tables directly (the nav shell only opens the database). `src/lib/repo.ts` (and `cycleRepo.ts` for the cycle log) is the only write
 path. Screens read through `useLiveQuery`, and `useEntriesRange` for long histories, so the UI updates itself after every write.
@@ -64,7 +64,7 @@ argument, which is why they are easy to test.
 
 **Conventions.** Lowercase directories, `PascalCase.tsx` components, `camelCase.ts` modules, and tests beside the code
 (`*.test.ts(x)`). Colours come from the CSS variables in `globals.css`, never raw hex in a component. UI changes follow
-`.kiro/steering/ui-design.md` (palette, contrast rules, state never by colour alone). Section labels use the shared `.eyebrow`
+`.agents/rules/ui-design.md` (palette, contrast rules, state never by colour alone). Section labels use the shared `.eyebrow`
 class, long histories load through `useEntriesRange`, and `src/conventions.test.ts` fails if any of these drift.
 
 **How work ships.** Each change gets a dated spec in `docs/superpowers/specs/` (the decisions), tests first, then the code,

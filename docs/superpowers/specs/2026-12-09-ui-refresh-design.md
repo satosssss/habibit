@@ -2,7 +2,7 @@
 Date: 2026-12-09
 Status: binding for implementation
 Inputs: the owner's palette sheet and cat sheets; the Habitz community design (reference only).
-Steering: `.kiro/steering/ui-design.md` (kept in step with this spec).
+Rules file: `.agents/rules/ui-design.md` (was `.kiro/steering/`) (kept in step with this spec).
 
 ## Goal
 Make the app feel friendlier and more consistent: white, purple and pink; outlined pill buttons with a hard
