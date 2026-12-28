@@ -38,10 +38,10 @@ A habit tracker that keeps your data on your own device, works with no connectio
 - **Voice:** warm and plain, never shaming. A missed day or a late period is normal, said calmly, with no scolding.
 - **Mascots:** four cats with fixed roles (Cream Persian, White cat, Orange tabby, Brown tabby). The owner supplied reference sheets but no art files. Do not draw or trace them.
 - **Established structure to keep:** the five phone tabs, and Insights and Calendar, which the owner asked to keep.
-- Colour and type decisions already made live in `.kiro/steering/ui-design.md`; they are not restated here.
+- Colour and type decisions already made live in `.agents/rules/ui-design.md`; they are not restated here.
 
 ## Evidence on Hand
-- Design decisions and the reasons behind them: `docs/superpowers/specs/` (dated specs) and `.kiro/steering/ui-design.md`.
+- Design decisions and the reasons behind them: `docs/superpowers/specs/` (dated specs) and `.agents/rules/ui-design.md`.
 - Performance measurements: `docs/PERF.md`.
 - No mascot art files, no photographs, no real user testimonials, usage data or press exist. Do not invent any.
 
