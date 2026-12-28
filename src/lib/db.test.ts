@@ -213,3 +213,45 @@ describe('HabibitDexie v3 → v4 migration (accounts spec R2)', () => {
     expect(indexSources(upgraded.entries)).toEqual(v3EntryIndexes);
   });
 });
+/** A v5-era database: everything up to tombstones, no cycle log. */
+class V5HabibitDexie extends Dexie {
+  habits!: Table<Habit, string>;
+  entries!: Table<Entry, string>;
+  constructor(name: string) {
+    super(name);
+    this.version(1).stores({
+      habits: 'id, name, category, intention, type, order, createdAt',
+      entries: 'id, habitId, date, value, timestamp, [habitId+date]',
+    });
+    this.version(2).stores({ challenges: 'id, type, status, [type+status], startedAt' });
+    this.version(3).stores({ badges: 'id, earnedAt' });
+    this.version(4).stores({ profile: 'id' });
+    this.version(5).stores({ tombstones: 'key, kind, deletedAt' });
+  }
+}
+describe('HabibitDexie v5 → v6 migration (cycle tracker spec)', () => {
+  afterEach(async () => {
+    for (const name of opened.splice(0)) await Dexie.delete(name);
+  });
+  it('adds an empty cycle log keyed by date and keeps every existing row untouched', async () => {
+    const name = `habibit-cycle-migration-test-${Date.now()}`;
+    const v5 = new V5HabibitDexie(name);
+    opened.push(name);
+    await v5.open();
+    const h = { ...habitFactory(), modifiedAt: 7 };
+    const e = { ...entryFactory(), modifiedAt: 8 };
+    await v5.habits.put(h);
+    await v5.entries.put(e);
+    v5.close();
+    const upgraded = new HabibitDexie(name);
+    await upgraded.open();
+    expect(upgraded.verno).toBe(6);
+    expect(await upgraded.habits.get(h.id)).toEqual(h);
+    expect(await upgraded.entries.get(e.id)).toEqual(e);
+    expect(await upgraded.cycleDays.count()).toBe(0);
+    expect(upgraded.cycleDays.schema.primKey.keyPath).toBe('date');
+    await upgraded.cycleDays.put({ date: '2026-12-01', flow: 'light', updatedAt: 1 });
+    expect(await upgraded.cycleDays.get('2026-12-01')).toEqual({ date: '2026-12-01', flow: 'light', updatedAt: 1 });
+    upgraded.close();
+  });
+});

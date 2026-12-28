@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAll, newId, putEntry, putHabit } from '@/lib/repo';
@@ -232,5 +232,65 @@ describe('CalendarScreen: Month | Week switch', () => {
     const html = renderToString(<CalendarScreen />);
     expect(html).toContain('Calendar view');
     expect(html).not.toContain('Weekly overview');
+  });
+});
+describe('CalendarScreen: opt-in cycle tracking (cycle tracker spec)', () => {
+  beforeEach(async () => {
+    const { setCycleEnabled } = await import('@/lib/cycleSetting');
+    const { markCycleHelpSeen, resetCycleHelpMemory } = await import('@/lib/cycleHelp');
+    setCycleEnabled(false);
+    localStorage.clear();
+    resetCycleHelpMemory();
+    markCycleHelpSeen();
+  });
+  const views = () => within(screen.getByRole('group', { name: 'Calendar view' })).getAllByRole('button').map((b) => b.textContent);
+
+  it('shows only Month and Week while tracking is off', async () => {
+    render(<CalendarScreen />);
+    await screen.findByText('Mon');
+    expect(views()).toEqual(['Month', 'Week']);
+    expect(screen.queryByText(/cycle/i)).not.toBeInTheDocument();
+  });
+
+  it('adds Cycle when tracking is on, and opens it', async () => {
+    const { setCycleEnabled } = await import('@/lib/cycleSetting');
+    setCycleEnabled(true);
+    render(<CalendarScreen />);
+    await waitFor(() => expect(views()).toEqual(['Month', 'Week', 'Cycle']));
+    fireEvent.click(screen.getByRole('button', { name: 'Cycle' }));
+    expect(screen.getByRole('button', { name: 'Cycle' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByRole('heading', { name: 'Start your cycle log' }, WAIT)).toBeInTheDocument();
+    expect(screen.queryByTestId('cal-legend')).not.toBeInTheDocument();
+    setCycleEnabled(false);
+  });
+
+  it('falls back to Month when tracking is switched off while Cycle is open', async () => {
+    const { setCycleEnabled } = await import('@/lib/cycleSetting');
+    setCycleEnabled(true);
+    render(<CalendarScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cycle' }));
+    await screen.findByRole('heading', { name: 'Start your cycle log' }, WAIT);
+    act(() => setCycleEnabled(false));
+    await waitFor(() => expect(views()).toEqual(['Month', 'Week']));
+    expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('heading', { name: 'Start your cycle log' })).not.toBeInTheDocument();
+    expect(await screen.findByTestId('cal-legend', {}, WAIT)).toBeInTheDocument();
+  });
+});
+
+describe('CalendarScreen: the cycle tutorial', () => {
+  it('opens on the first visit to Cycle only, never in Month or Week', async () => {
+    const { setCycleEnabled } = await import('@/lib/cycleSetting');
+    const { resetCycleHelpMemory } = await import('@/lib/cycleHelp');
+    localStorage.clear(); resetCycleHelpMemory();
+    setCycleEnabled(true);
+    render(<CalendarScreen />);
+    await screen.findByText('Mon');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Week' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cycle' }));
+    expect(await screen.findByRole('dialog', { name: 'How the cycle tracker works' }, WAIT)).toBeInTheDocument();
+    setCycleEnabled(false);
   });
 });
