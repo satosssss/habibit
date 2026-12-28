@@ -64,7 +64,8 @@ argument, which is why they are easy to test.
 
 **Conventions.** Lowercase directories, `PascalCase.tsx` components, `camelCase.ts` modules, and tests beside the code
 (`*.test.ts(x)`). Colours come from the CSS variables in `globals.css`, never raw hex in a component. UI changes follow
-`.kiro/steering/ui-design.md` (palette, contrast rules, 44px touch targets, state never by colour alone).
+`.kiro/steering/ui-design.md` (palette, contrast rules, state never by colour alone). Section labels use the shared `.eyebrow`
+class, long histories load through `useEntriesRange`, and `src/conventions.test.ts` fails if any of these drift.
 
 **How work ships.** Each change gets a dated spec in `docs/superpowers/specs/` (the decisions), tests first, then the code,
 then a check in a real browser. The specs are the place to learn why something works the way it does.

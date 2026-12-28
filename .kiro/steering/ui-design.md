@@ -76,6 +76,8 @@ Never use color as the only signal. A completed habit also gets a check mark, a 
   No frosted-glass blur in the new theme.
 - **Spacing scale:** 4, 8, 12, 16, 24, 32. Page gutter 16 px on mobile.
 - **Fonts:** keep the vendored Outfit (headings) and DM Sans (body). Body 16 px, never below 14 px.
+- **Section labels:** the small uppercase muted label above a group ("Theme", "Period", "Flow") is the `.eyebrow` class in
+  `globals.css`. Never repeat its utilities; a test enforces it.
 - **One primary CTA per screen.** Bottom-anchored on mobile, above the tab bar.
 
 ## 2b. Habit row anatomy [implemented, spec `2026-12-10-habit-row-design.md`]
