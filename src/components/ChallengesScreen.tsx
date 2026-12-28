@@ -7,8 +7,9 @@ import { challengeProgress, challengeTitle, weekendWindow } from '@/lib/challeng
 import { celebrateWins } from '@/lib/challengeWin';
 import { celebrateBadges } from '@/lib/badgeUnlock';
 import { formatShort, todayKey, toKey } from '@/lib/dates';
-import { evaluateBadges, evaluateChallenges, joinChallenge, listChallenges, listHabits, loadRange, MAX_ACTIVE_CHALLENGES } from '@/lib/repo';
+import { evaluateBadges, evaluateChallenges, joinChallenge, listChallenges, listHabits, MAX_ACTIVE_CHALLENGES } from '@/lib/repo';
 import { reportWriteError } from '@/lib/writeError';
+import { useEntriesRange } from '@/lib/useEntriesRange';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import type { ChallengeType } from '@/lib/types';
 import { Sheet } from './Sheet';
@@ -42,7 +43,7 @@ export function ChallengesScreen() {
   // Entries needed to derive progress: the same window Home / Task 7's strip
   // load — from allTimeStart to today — so pre-join streak days count toward
   // progress (spec G2) and the window never starves the pure engine.
-  const entries = useLiveQuery(() => loadRange(allTimeStart(allHabits ?? []), today), [allHabits, today]);
+  const entries = useEntriesRange(allTimeStart(allHabits ?? []), today);
 
   const active = useMemo(() => (challenges ?? []).filter((c) => c.status === 'active'), [challenges]);
   const results = useMemo(() => (challenges ?? [])

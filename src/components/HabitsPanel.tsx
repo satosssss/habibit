@@ -8,9 +8,10 @@ import { todayKey } from '@/lib/dates';
 import { canReorder, countByView, filterHabits, type HabitView } from '@/lib/habitFilter';
 import { habitSummary, type HabitSummary } from '@/lib/habitStats';
 import {
-  deleteHabit, listHabits, loadRange, newId, putHabit, putHabits, restorePauses, setHabitArchived,
+  deleteHabit, listHabits, newId, putHabit, putHabits, restorePauses, setHabitArchived,
 } from '@/lib/repo';
 import { allTimeStart } from '@/lib/stats';
+import { useEntriesRange } from '@/lib/useEntriesRange';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { reportWriteError } from '@/lib/writeError';
 import type { Habit } from '@/lib/types';
@@ -34,7 +35,7 @@ export const blankHabit = (): Habit => ({
 export function HabitsPanel() {
   const habits = useLiveQuery(() => listHabits(), []);
   const today = todayKey();
-  const entries = useLiveQuery(() => loadRange(allTimeStart(habits ?? []), today), [habits, today]);
+  const entries = useEntriesRange(allTimeStart(habits ?? []), today);
   const [editing, setEditing] = useState<Habit | null>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
