@@ -1,3 +1,4 @@
+import { isPausedOn } from './archive';
 import { addDays, weekdayIndex } from './dates';
 import { isCompleted } from './stats';
 import type { Entry, Habit } from './types';
@@ -8,6 +9,11 @@ import type { Entry, Habit } from './types';
  * schedule nor a log are skipped (they neither count nor break); a missed
  * scheduled day ends the run; an incomplete `today` never breaks it.
  */
+/** A day the habit is due: scheduled that weekday and not paused (spec P2). */
+export function dueOn(habit: Habit, date: string): boolean {
+  return habit.frequency.includes(weekdayIndex(date)) && !isPausedOn(habit, date);
+}
+
 export function habitStreaks(
   habits: Habit[],
   entries: Entry[],
@@ -17,7 +23,8 @@ export function habitStreaks(
   const streaks: Record<string, number> = {};
 
   for (const habit of habits) {
-    const scheduledOn = (date: string) => habit.frequency.includes(weekdayIndex(date));
+    // A paused day behaves like an unscheduled weekday: it neither counts nor breaks (spec P2).
+    const scheduledOn = (date: string) => dueOn(habit, date);
     const completedOn = (date: string) => isCompleted(habit, values.get(`${habit.id}|${date}`) ?? 0);
 
     let cursor = today;

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAll, newId, putEntry, putHabit } from '@/lib/repo';
@@ -183,5 +183,54 @@ describe('CalendarScreen markers (2026-10-05 spec R1/R2)', () => {
     const cell = await screen.findByLabelText(
       new RegExp(`^${labelDate(firstView)}: streak of 2 ended$`), {}, WAIT);
     expect(cell.querySelector('[data-dot="break"]')).toBeInTheDocument();
+  });
+});
+
+// Weekly overview lives inside Calendar behind a Month | Week switch (spec: habits-and-weekly).
+describe('CalendarScreen: Month | Week switch', () => {
+  it('opens on Month, exactly as before, with the switch above it', async () => {
+    render(<CalendarScreen />);
+    const group = screen.getByRole('group', { name: 'Calendar view' });
+    expect(within(group).getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(group).getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Weekly overview' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Calendar' })).toBeInTheDocument();
+  });
+
+  it('Week swaps the month grid for the weekly overview, and Month brings it back', async () => {
+    render(<CalendarScreen />);
+    fireEvent.click(screen.getByRole('button', { name: 'Week' }));
+    expect(await screen.findByRole('region', { name: 'Weekly overview' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Previous month' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Month' }));
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Weekly overview' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the month you were looking at when you switch away and back', async () => {
+    render(<CalendarScreen />);
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
+    const shown = document.querySelector('p.min-w-36')!.textContent;
+    fireEvent.click(screen.getByRole('button', { name: 'Week' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Month' }));
+    expect(document.querySelector('p.min-w-36')!.textContent).toBe(shown);
+  });
+
+  it('the switch buttons are 44px chips, and the page widens for the week table', () => {
+    const { container } = render(<CalendarScreen />);
+    for (const name of ['Month', 'Week']) {
+      expect(screen.getByRole('button', { name }).className).toContain('chip');
+    }
+    expect(container.firstElementChild!.className).toContain('max-w-3xl');
+    fireEvent.click(screen.getByRole('button', { name: 'Week' }));
+    expect(container.firstElementChild!.className).toContain('max-w-5xl');
+  });
+
+  it('renders the same server markup as before (no clock-dependent text before mount)', () => {
+    const html = renderToString(<CalendarScreen />);
+    expect(html).toContain('Calendar view');
+    expect(html).not.toContain('Weekly overview');
   });
 });

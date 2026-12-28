@@ -119,7 +119,7 @@ describe('UI refresh contrast — WCAG AA on the real tokens', () => {
     describe(`${theme} theme`, () => {
       const use = () => { document.documentElement.dataset.theme = theme; };
       // Every surface text can sit on: page, card, tinted chip, input.
-      const surfaces = ['--color-bg', '--glass-bg', '--color-muted', '--glass-input-bg'] as const;
+      const surfaces = ['--color-bg', '--glass-bg', '--color-muted', '--glass-input-bg', '--color-blush'] as const;
       for (const surface of surfaces) {
         it(`body text (fg) clears 4.5:1 on ${surface}`, () => {
           use();
@@ -145,10 +145,11 @@ describe('UI refresh contrast — WCAG AA on the real tokens', () => {
         expect(contrast(token('--color-on-inverse'), token('--color-inverse'))).toBeGreaterThanOrEqual(4.5);
         expect(contrast(token('--color-inverse'), token('--color-bg'))).toBeGreaterThanOrEqual(7);
       });
-      it('accent-ink (links, active tab text) clears 4.5:1 on the page and on cards', () => {
+      it('accent-ink (links, active tab text) clears 4.5:1 on the page, on cards and on the blush tint of a completed day', () => {
         use();
         expect(contrast(token('--color-accent-ink'), token('--color-bg'))).toBeGreaterThanOrEqual(4.5);
         expect(contrast(token('--color-accent-ink'), token('--glass-bg'))).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(token('--color-accent-ink'), token('--color-blush'))).toBeGreaterThanOrEqual(4.5);
       });
       it('on-accent clears 4.5:1 on the accent fill (button labels)', () => {
         use();
@@ -164,6 +165,13 @@ describe('UI refresh contrast — WCAG AA on the real tokens', () => {
           expect(contrast(token('--color-edge'), token(surface))).toBeGreaterThanOrEqual(3);
           expect(contrast(token('--color-edge-soft'), token(surface))).toBeGreaterThanOrEqual(3);
         }
+      });
+      it('the in-progress arc (brand) is a 3:1 graphic on a day cell, and the gray outline is visible too', () => {
+        use();
+        expect(contrast(token('--color-brand'), token('--glass-bg'))).toBeGreaterThanOrEqual(3);
+        // the neutral outline is drawn at 50% opacity: composite it over the cell and require 1.5:1 so it never vanishes
+        const over50 = (fg: RGBA, bg: RGBA): RGBA => ({ r: (fg.r + bg.r) / 2, g: (fg.g + bg.g) / 2, b: (fg.b + bg.b) / 2, a: 1 });
+        expect(contrast(over50(token('--color-edge-soft'), token('--glass-bg')), token('--glass-bg'))).toBeGreaterThanOrEqual(1.5);
       });
       it('the focus ring colour (brand) clears 3:1 on the page and on cards', () => {
         use();

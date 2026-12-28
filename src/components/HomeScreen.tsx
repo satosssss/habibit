@@ -5,28 +5,25 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { generateCoachInsights } from '@/lib/coach';
-import { celebrateWins } from '@/lib/challengeWin';
-import { celebrateBadges } from '@/lib/badgeUnlock';
-import { evaluateBadges, evaluateChallenges, loadRange, listHabits, putEntry, undoEntry } from '@/lib/repo';
-import { todayKey } from '@/lib/dates';
+import { loadRange, listHabits } from '@/lib/repo';
+import { stripDays, todayKey } from '@/lib/dates';
 import { allTimeStart, buildDayStats, currentStreak } from '@/lib/stats';
-import { reportWriteError } from '@/lib/writeError';
 import { habitStreaks } from '@/lib/streaks';
-import { clampedValue, toggleValue } from '@/lib/values';
-import { showUndoToast } from '@/lib/completionToast';
-import { isCompleted } from '@/lib/stats';
+import { toggleValue } from '@/lib/values';
+import { writeHabitValue } from '@/lib/habitWrite';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import type { Habit } from '@/lib/types';
 import { CategorySection } from './CategorySection';
 import { ActiveChallengesStrip } from './ActiveChallengesStrip';
 import { CoachCard } from './CoachCard';
-import { DateStrip } from './DateStrip';
+import { DateStrip, type DayCount } from './DateStrip';
 import { GreetingBar } from './GreetingBar';
 import { MenuDrawer } from './MenuDrawer';
 import { RecommendationsSection } from './RecommendationsSection';
 import { StreakStrip } from './StreakStrip';
 import { TimerModal } from './TimerModal';
 import { ValueSheet } from './ValueSheet';
+import { isArchived, isPausedOn } from '@/lib/archive';
 
 const STORE_KEY = 'habibit:collapsed';
 const readCollapsed = (): Record<string, boolean> => {
@@ -76,12 +73,16 @@ export function HomeScreen({ date = todayKey() }: { date?: string }) {
   // load this is the fixed early constant; liveQuery re-subscribes when the
   // earliest createdAt year refines it.
   const rangeStart = allTimeStart(habits ?? []);
-  const entries = useLiveQuery(() => loadRange(rangeStart, date), [rangeStart, date]);
+  // Through today as well as the viewed day: the week strip shows every day's
+  // progress, including the days after the one being browsed.
+  const entriesTo = date > today ? date : today;
+  const entries = useLiveQuery(() => loadRange(rangeStart, entriesTo), [rangeStart, entriesTo]);
   const groups = useMemo(() => {
     const list = habits ?? [];
     const map = new Map<string, Habit[]>();
     for (const habit of list) {
       if (!habit.frequency.includes(new Date(`${date}T12:00:00`).getDay())) continue;
+      if (isPausedOn(habit, date)) continue;          // archived or paused that day (spec P3)
       const bucket = map.get(habit.category) ?? [];
       bucket.push(habit);
       map.set(habit.category, bucket);
@@ -95,6 +96,19 @@ export function HomeScreen({ date = todayKey() }: { date?: string }) {
     return map;
   }, [entries, date]);
 
+  // Per-day counts for the strip's progress outline: scheduled habits and how
+  // many of them are done, from the same rules as every other rate in the app.
+  const stripProgress = useMemo(() => {
+    if (!habits || !entries) return undefined;
+    const days = stripDays(today);
+    const stats = buildDayStats(habits, entries, { from: days[0], to: days[days.length - 1] });
+    const out: Record<string, DayCount> = {};
+    for (const day of days) {
+      const stat = stats.get(day);
+      out[day] = { completed: stat?.completed ?? 0, scheduled: stat?.scheduled ?? 0 };
+    }
+    return out;
+  }, [habits, entries, today]);
   const streaks = useMemo(
     () => habitStreaks(habits ?? [], entries ?? [], date),
     [habits, entries, date],
@@ -113,35 +127,11 @@ export function HomeScreen({ date = todayKey() }: { date?: string }) {
     [habits, entries, date, today],
   );
 
-  const setValue = useCallback(async (habit: Habit, value: number) => {
-    const prior = values[habit.id];                 // undefined = no entry yet (restored as "no entry")
-    const before = prior ?? 0;
-    const after = clampedValue(habit, value);       // what putEntry will actually store
-    try {
-      await putEntry(habit.id, date, value);   // putEntry owns the clamp (R1)
-      if (prior === after) return;                  // nothing changed: nothing to celebrate or undo
-      // One toast slot: a completion celebrates (and keeps the A2 wording), any
-      // other change says what the count is now. Both offer Undo, which puts the
-      // entry back exactly as it was and refuses if anything touched it since.
-      const undo = () => {
-        void undoEntry(habit.id, date, after, prior).catch(reportWriteError);
-      };
-      const unit = habit.unit ? ` ${habit.unit}` : '';
-      if (!isCompleted(habit, before) && isCompleted(habit, after)) {
-        showUndoToast(`Nice work — ${habit.name} is done!`, undo, { celebrate: true });   // A2: only after a successful write
-      } else if (habit.type === 'quantity' && after > 0 && !isCompleted(habit, after)) {
-        showUndoToast(`${habit.name}: ${after}/${habit.target}${unit}`, undo);
-      } else {
-        showUndoToast(`${habit.name} marked not done`, undo);
-      }
-      void evaluateChallenges()
-        .then(celebrateWins)
-        .then(() => evaluateBadges())
-        .then(celebrateBadges)
-        .catch(reportWriteError);   // wins + badges pop the moment they happen
-    }
-    catch (err) { reportWriteError(err); }           // failure → banner, never a toast
-  }, [date, values]);
+  // One shared write path with the Weekly overview: put, toast with Undo, react.
+  const setValue = useCallback(
+    (habit: Habit, value: number) => writeHabitValue(habit, date, value, values[habit.id]),
+    [date, values],
+  );
   // Spec R2: one shared completion toggle — done → 0, not-done → full target,
   // identical to NoteScreen's checkbox (toggleValue in lib/values).
   const toggle = useCallback((habit: Habit) => {
@@ -188,11 +178,11 @@ export function HomeScreen({ date = todayKey() }: { date?: string }) {
 
       <GreetingBar />
 
-      <DateStrip selected={date} today={today}
+      <DateStrip selected={date} today={today} progress={stripProgress}
                  onSelect={(key) => router.push(key === today ? '/home' : `/today/${key}`)} />
 
       {habits !== undefined && entries !== undefined && habits.length > 0 && (
-        <StreakStrip habits={habits} entries={entries} today={date} />
+        <StreakStrip habits={habits.filter((h) => !isArchived(h))} entries={entries} today={date} />
       )}
 
       {habits !== undefined && entries !== undefined && habits.length > 0 && (

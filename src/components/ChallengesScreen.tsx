@@ -12,6 +12,7 @@ import { reportWriteError } from '@/lib/writeError';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import type { ChallengeType } from '@/lib/types';
 import { Sheet } from './Sheet';
+import { isArchived } from '@/lib/archive';
 
 const MODES: ReadonlyArray<{ type: ChallengeType; blurb: string }> = [
   { type: 'streak7', blurb: 'Keep one habit alive for 7 straight days.' },
@@ -20,7 +21,9 @@ const MODES: ReadonlyArray<{ type: ChallengeType; blurb: string }> = [
 ];
 
 export function ChallengesScreen() {
-  const habits = useLiveQuery(() => listHabits(), []);
+  const allHabits = useLiveQuery(() => listHabits(), []);
+  // Archived habits are not offered as a challenge scope (spec P3); their history still counts in progress.
+  const habits = useMemo(() => allHabits?.filter((h) => !isArchived(h)), [allHabits]);
   const challenges = useLiveQuery(() => listChallenges(), []);
   const [picking, setPicking] = useState<ChallengeType | null>(null);
   const [joining, setJoining] = useState<ChallengeType | null>(null);
@@ -39,7 +42,7 @@ export function ChallengesScreen() {
   // Entries needed to derive progress: the same window Home / Task 7's strip
   // load — from allTimeStart to today — so pre-join streak days count toward
   // progress (spec G2) and the window never starves the pure engine.
-  const entries = useLiveQuery(() => loadRange(allTimeStart(habits ?? []), today), [habits, today]);
+  const entries = useLiveQuery(() => loadRange(allTimeStart(allHabits ?? []), today), [allHabits, today]);
 
   const active = useMemo(() => (challenges ?? []).filter((c) => c.status === 'active'), [challenges]);
   const results = useMemo(() => (challenges ?? [])
@@ -99,7 +102,7 @@ export function ChallengesScreen() {
           <h2 className="mb-2 text-sm font-bold text-[var(--color-subtle)]">Active</h2>
           <ul className="flex flex-col gap-3">
             {active.map((c) => {
-              const p = challengeProgress(c, habits ?? [], entries ?? [], today);
+              const p = challengeProgress(c, allHabits ?? [], entries ?? [], today);
               const pct = Math.round((p.current / p.total) * 100);
               return (
                 <li key={c.id} className="glass-card rounded-2xl p-4">

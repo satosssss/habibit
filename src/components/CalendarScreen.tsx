@@ -2,12 +2,13 @@
 
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { listHabits, loadRange } from '@/lib/repo';
 import { classifyDate, fromKey, monthGrid, todayKey, toKey } from '@/lib/dates';
 import { allTimeStart, buildDayStats } from '@/lib/stats';
 import { streakSeries } from '@/lib/trends';
 import { useLiveQuery } from '@/lib/useLiveQuery';
+import { WeeklyOverview } from './WeeklyOverview';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
   'August', 'September', 'October', 'November', 'December'];
@@ -16,11 +17,13 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** `October 3` — unpadded, matches the spec's aria-label examples (R5). */
 const labelDate = (key: string) => `${MONTHS[Number(key.slice(5, 7)) - 1]} ${Number(key.slice(8, 10))}`;
 
-export function CalendarScreen() {
+type Cursor = { y: number; m: number };          // m is 0-based
+
+/** The month grid. The month being viewed lives in the parent so a trip to Week and back keeps it. */
+function MonthView({ cursor, setCursor }: { cursor: Cursor; setCursor: Dispatch<SetStateAction<Cursor>> }) {
   const today = todayKey();
   const todayDate = fromKey(today);
   const [mounted, setMounted] = useState(false);
-  const [cursor, setCursor] = useState({ y: todayDate.getFullYear(), m: todayDate.getMonth() }); // m 0-based
 
   useEffect(() => setMounted(true), []);
 
@@ -55,8 +58,7 @@ export function CalendarScreen() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-10">
-      <h1 className="py-4 text-lg font-extrabold">Calendar</h1>
+    <>
 
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">
@@ -179,6 +181,30 @@ export function CalendarScreen() {
           </span>
         </div>
       )}
+    </>
+  );
+}
+
+/**
+ * Calendar: Month (the original grid) or Week (the weekly overview). A switch
+ * rather than a sixth tab keeps the phone nav at five labelled tabs.
+ */
+export function CalendarScreen() {
+  const [view, setView] = useState<'month' | 'week'>('month');
+  const [cursor, setCursor] = useState<Cursor>(() => {
+    const now = fromKey(todayKey());
+    return { y: now.getFullYear(), m: now.getMonth() };
+  });
+  return (
+    <div className={`mx-auto w-full px-4 pb-10 ${view === 'week' ? 'max-w-5xl' : 'max-w-3xl'}`}>
+      <h1 className="py-4 text-lg font-extrabold">Calendar</h1>
+      <div role="group" aria-label="Calendar view" className="mb-4 flex gap-2">
+        <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}
+                className="chip px-5 text-sm">Month</button>
+        <button type="button" aria-pressed={view === 'week'} onClick={() => setView('week')}
+                className="chip px-5 text-sm">Week</button>
+      </div>
+      {view === 'month' ? <MonthView cursor={cursor} setCursor={setCursor} /> : <WeeklyOverview />}
     </div>
   );
 }

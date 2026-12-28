@@ -582,3 +582,124 @@ describe('Undo pill (UI refresh)', () => {
     });
   });
 });
+// Archive (spec P3): archived habits leave Home from the archive day on, history stays.
+describe('archived habits on Home (spec P3)', () => {
+  it('hides an archived habit today but still shows it on a day before the archive', async () => {
+    const today = todayKey();
+    await putHabit(habit({ name: 'Old Habit', pauses: [{ from: today }] }));
+    await putHabit(habit({ name: 'Live Habit' }));
+    const { unmount } = render(<HomeScreen date={today} />);
+    expect(await screen.findByText('Live Habit')).toBeInTheDocument();
+    expect(screen.queryByText('Old Habit')).not.toBeInTheDocument();
+    unmount();
+    render(<HomeScreen date={addDays(today, -1)} />);
+    expect(await screen.findByText('Old Habit')).toBeInTheDocument();
+  });
+
+  it('hides a habit on the days it was paused, and shows it again after it is restored', async () => {
+    const today = todayKey();
+    await putHabit(habit({ name: 'Paused Then Back', pauses: [{ from: addDays(today, -5), to: addDays(today, -2) }] }));
+    const paused = render(<HomeScreen date={addDays(today, -3)} />);
+    await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument());
+    expect(screen.queryByText('Paused Then Back')).not.toBeInTheDocument();
+    paused.unmount();
+    render(<HomeScreen date={today} />);
+    expect(await screen.findByText('Paused Then Back')).toBeInTheDocument();
+  });
+
+  it('does not count an archived habit in the "on a streak" summary', async () => {
+    const today = todayKey();
+    const live = habit({ name: 'Live Habit' });
+    const old = habit({ name: 'Old Habit', pauses: [{ from: today }] });
+    await putHabit(live);
+    await putHabit(old);
+    await putEntry(live.id, today, 1);
+    await putEntry(old.id, addDays(today, -1), 1);
+    render(<HomeScreen date={today} />);
+    expect(await screen.findByText('1 of 1 habits on a streak')).toBeInTheDocument();
+  });
+
+  it('shows the empty state when every habit is archived', async () => {
+    await putHabit(habit({ name: 'Only One', pauses: [{ from: todayKey() }] }));
+    render(<HomeScreen date={todayKey()} />);
+    expect(await screen.findByText('Nothing scheduled on this day.')).toBeInTheDocument();
+  });
+});
+// Date strip outline (UI refresh): each day's outline is completed / scheduled, from real data.
+describe('date strip progress on Home', () => {
+  const strip = () => screen.getByRole('group', { name: 'Choose a day' });
+  const cellFor = (key: string) => within(strip()).getByRole('button', { name: key });
+  const dash = (key: string) => cellFor(key).querySelector('[data-arc]')?.getAttribute('stroke-dasharray') ?? null;
+
+  it('shows a half outline when one of two habits is done today, and a full one when both are', async () => {
+    const today = todayKey();
+    const a = habit({ name: 'Alpha' });
+    const b = habit({ name: 'Beta' });
+    await putHabit(a);
+    await putHabit(b);
+    await putEntry(a.id, today, 1);
+    render(<HomeScreen date={today} />);
+    await waitFor(() => expect(dash(today)).toBe('50 50'));
+    expect(cellFor(today)).toHaveAttribute('data-progress-state', 'partial');
+    expect(cellFor(today)).toHaveAccessibleDescription('1 of 2 habits done');
+    await putEntry(b.id, today, 1);
+    await waitFor(() => expect(cellFor(today)).toHaveAttribute('data-progress-state', 'complete'));
+    expect(dash(today)).toBe('100 0');
+  });
+
+  it('a scheduled day with nothing done is gray, and updates live as soon as a habit is ticked', async () => {
+    const today = todayKey();
+    const a = habit({ name: 'Alpha' });
+    await putHabit(a);
+    render(<HomeScreen date={today} />);
+    await waitFor(() => expect(cellFor(today)).toHaveAttribute('data-progress-state', 'empty'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark Alpha done' }));
+    await waitFor(() => expect(cellFor(today)).toHaveAttribute('data-progress-state', 'complete'));
+  });
+
+  it('reads past days from history', async () => {
+    const today = todayKey();
+    const a = habit({ name: 'Alpha' });
+    const b = habit({ name: 'Beta' });
+    await putHabit(a);
+    await putHabit(b);
+    await putEntry(a.id, addDays(today, -2), 1);
+    await putEntry(b.id, addDays(today, -2), 1);
+    await putEntry(a.id, addDays(today, -1), 1);
+    render(<HomeScreen date={today} />);
+    await waitFor(() => expect(cellFor(addDays(today, -2))).toHaveAttribute('data-progress-state', 'complete'));
+    expect(dash(addDays(today, -1))).toBe('50 50');
+  });
+
+  it('still shows every day correctly while you are looking at an earlier day', async () => {
+    const today = todayKey();
+    const a = habit({ name: 'Alpha' });
+    await putHabit(a);
+    await putEntry(a.id, today, 1);                              // today is done
+    render(<HomeScreen date={addDays(today, -3)} />);
+    await waitFor(() => expect(cellFor(today)).toHaveAttribute('data-progress-state', 'complete'));
+    expect(cellFor(addDays(today, -3))).toHaveAttribute('aria-current', 'date');   // the selected day is still marked
+  });
+
+  it('a day with no habits scheduled is neutral, and an archived habit does not count', async () => {
+    const today = todayKey();
+    const live = habit({ name: 'Live' });
+    const old = habit({ name: 'Old', pauses: [{ from: today }] });
+    await putHabit(live);
+    await putHabit(old);
+    await putEntry(old.id, addDays(today, -1), 1);
+    await putEntry(live.id, today, 1);
+    render(<HomeScreen date={today} />);
+    await waitFor(() => expect(cellFor(today)).toHaveAttribute('data-progress-state', 'complete'));   // 1 of 1: Old no longer counts today
+    expect(cellFor(addDays(today, -1))).toHaveAccessibleDescription('1 of 2 habits done');          // but it did yesterday
+  });
+
+  it('with no habits at all every day is neutral, with no errors', async () => {
+    render(<HomeScreen date={todayKey()} />);
+    await screen.findByText('Create your first habit');
+    for (const button of within(strip()).getAllByRole('button')) {
+      expect(['none', 'future']).toContain(button.getAttribute('data-progress-state'));
+    }
+    expect(strip().innerHTML).not.toMatch(/NaN|Infinity/);
+  });
+});

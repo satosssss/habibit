@@ -227,4 +227,11 @@ describe('NoteScreen', () => {
     const checkbox = screen.getByRole('checkbox');
     expect(checkbox.className).toContain('accent-[var(--color-accent)]');
   });
+  it('leaves out a habit that was paused on that day (archive, spec P3)', async () => {
+    await putHabit(habit({ name: 'Paused Habit', pauses: [{ from: '2026-05-20', to: '2026-05-30' }] }));
+    await putHabit(habit({ name: 'Live Habit' }));
+    render(<NoteScreen date="2026-05-24" />);
+    expect(await screen.findByText('Live Habit', {}, WAIT)).toBeInTheDocument();
+    expect(screen.queryByText('Paused Habit')).not.toBeInTheDocument();
+  });
 });

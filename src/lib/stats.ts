@@ -1,5 +1,6 @@
 import { addDays, gridStart, mondayOf, todayKey, weekColumn, weekdayIndex, yearDays } from './dates';
 import type { Entry, Habit } from './types';
+import { isPausedOn } from './archive';
 
 export interface DayStat {
   date: string;
@@ -37,6 +38,7 @@ export function isCompleted(habit: Habit, value: number): boolean {
 // SAME scheduling rule stats uses — never a reimplementation.
 export function isScheduled(habit: Habit, date: string): boolean {
   if (!habit.frequency.includes(weekdayIndex(date))) return false;
+  if (isPausedOn(habit, date)) return false;          // archived periods are unscheduled (spec P1)
   const dayStart = Date.parse(`${date}T00:00:00`);
   return habit.createdAt <= dayStart + 86_399_999;
 }
