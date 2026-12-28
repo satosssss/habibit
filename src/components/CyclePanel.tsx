@@ -25,7 +25,7 @@ export function CyclePanel() {
 
   return (
     <section className="mt-6 glass-card p-4 mb-4">
-      <h2 className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">Cycle tracking</h2>
+      <h2 className="mb-2 eyebrow">Cycle tracking</h2>
       <p className="mb-3 text-sm text-[var(--color-subtle)]">
         Log your period, mood and feelings in Calendar. Your log stays on this device: it is not synced, exported or sent to AI.
       </p>

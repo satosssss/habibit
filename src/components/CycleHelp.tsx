@@ -47,7 +47,7 @@ export function CycleHelp({
   const last = step === STEPS.length - 1;
   return (
     <Sheet open={open} onClose={onClose} title="How the cycle tracker works">
-      <p className="mb-1 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">{`Step ${step + 1} of ${STEPS.length}`}</p>
+      <p className="mb-1 eyebrow">{`Step ${step + 1} of ${STEPS.length}`}</p>
       <h3 className="mb-2 text-base font-extrabold">{current.title}</h3>
       <div data-testid="help-body" className="mb-5 space-y-3 text-sm">{current.body}</div>
       <div className="flex flex-wrap items-center gap-3">

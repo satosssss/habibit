@@ -18,7 +18,7 @@ export function StreakStrip({ habits, entries, today }: { habits: Habit[]; entri
   const bestHabit = habits.find((h) => streaks[h.id] === best);
   const onStreak = habits.filter((h) => (streaks[h.id] ?? 0) > 0).length;
 
-  const label = 'text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]';
+  const label = 'eyebrow';
 
   return (
     <section aria-label="Streak summaries" className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">

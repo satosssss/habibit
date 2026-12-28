@@ -36,7 +36,7 @@ export function BadgesSection({ habits, entries, today }: {
   return (
     <section aria-labelledby="badges-heading">
       <h2 id="badges-heading"
-          className="mb-2 mt-6 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">
+          className="mb-2 mt-6 eyebrow">
         Badges
       </h2>
       {!snapshot ? (

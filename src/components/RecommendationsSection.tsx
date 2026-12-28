@@ -82,7 +82,7 @@ export function RecommendationsSection() {
   if (!profile) {
     return (
       <section aria-labelledby={headingId} className="mt-4 glass-card p-4">
-        <h2 id={headingId} className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">
+        <h2 id={headingId} className="flex items-center gap-2 eyebrow">
           <Sparkles size={14} aria-hidden /> Habit ideas
         </h2>
         <p className="mt-2 text-sm">
@@ -101,7 +101,7 @@ export function RecommendationsSection() {
   return (
     <section aria-labelledby={headingId} className="mt-4 glass-card p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 id={headingId} className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">
+        <h2 id={headingId} className="flex items-center gap-2 eyebrow">
           <Sparkles size={14} aria-hidden /> Habit ideas
         </h2>
         <button type="button" onClick={() => void generate()} disabled={busy}

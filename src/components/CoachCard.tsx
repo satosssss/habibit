@@ -45,7 +45,7 @@ export function CoachCard({ insights, habits, date }: {
 
   return (
     <section aria-label="Coach" className="glass-card mb-3 bg-[var(--color-blush)] px-4 py-3">
-      <p className="mb-1 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">Coach</p>
+      <p className="mb-1 eyebrow">Coach</p>
       <CoachRow insight={top} applying={applying} onApply={() => void apply()} onDismiss={dismiss} />
     </section>
   );

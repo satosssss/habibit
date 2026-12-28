@@ -95,7 +95,7 @@ export function HabitForm({
   };
 
   const sectionClass = 'block border-0 p-0';
-  const legendClass = 'mb-2 block w-full text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]';
+  const legendClass = 'mb-2 block w-full eyebrow';
 
   return (
     <Sheet open={open} onClose={onClose} title={habit.name ? 'Edit habit' : 'New habit'}>

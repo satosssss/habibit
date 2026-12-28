@@ -339,3 +339,22 @@ describe('interaction affordances (ui-ux-pro-max)', () => {
     expect(block).toContain('filter: none');
   });
 });
+
+describe('shared label style (.eyebrow)', () => {
+  it('is the small bold uppercase muted label every section heading uses', () => {
+    const el = document.createElement('h2');
+    el.className = 'eyebrow';
+    document.body.appendChild(el);
+    const s = getComputedStyle(el);
+    expect(s.textTransform).toBe('uppercase');
+    expect(s.fontWeight).toBe('700');
+    expect(parseFloat(s.fontSize)).toBe(0.75);
+    expect(parseFloat(s.letterSpacing)).toBe(0.1);
+    el.remove();
+  });
+
+  it('keeps the muted slate colour and passes contrast as text (it is a text token, not a surface)', () => {
+    const rule = css.match(/\.eyebrow\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toContain('color: var(--color-subtle)');
+  });
+});

@@ -13,7 +13,7 @@ export function ThemePanel() {
 
   return (
     <section className="mt-6 glass-card p-4 mb-4">
-      <h2 className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">Theme</h2>
+      <h2 className="mb-2 eyebrow">Theme</h2>
       <div className="inline-flex rounded-2xl border border-[var(--color-line)] p-1">
         {OPTIONS.map((option) => (
           <button key={option} type="button" aria-pressed={pref === option}

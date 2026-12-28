@@ -54,7 +54,7 @@ export function PeriodSheet({
     }
   };
 
-  const legend = 'mb-2 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]';
+  const legend = 'mb-2 eyebrow';
   const stepClass = 'btn-glass h-12 w-12 shrink-0 !p-0 disabled:opacity-40';
   return (
     <Sheet open={open} onClose={onClose} title="Log a period">

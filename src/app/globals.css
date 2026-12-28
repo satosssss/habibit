@@ -310,6 +310,16 @@ html, body {
     color: var(--color-on-accent);
     border-color: var(--color-edge);
   }
+  /* Small uppercase section label ("Theme", "Data", "Period"). One place for the look,
+     so the 21 headings and form labels that use it can never drift apart. */
+  .eyebrow {
+    font-size: .75rem;
+    line-height: calc(1 / .75);
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--color-subtle);
+  }
   .skeleton {
     position: relative;
     overflow: hidden;

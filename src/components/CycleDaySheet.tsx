@@ -47,7 +47,7 @@ export function CycleDaySheet({
   };
 
   const group = 'mb-4 flex flex-wrap gap-2';
-  const legend = 'mb-2 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]';
+  const legend = 'mb-2 eyebrow';
   return (
     <Sheet open={open} onClose={onClose} title={formatLong(date)}>
       <form noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>

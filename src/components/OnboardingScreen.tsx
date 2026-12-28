@@ -167,7 +167,7 @@ export function OnboardingScreen() {
           </p>
 
           <div className="mt-6 rounded-2xl border border-[var(--color-line)] p-4 text-left">
-            <p className="text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">First win</p>
+            <p className="eyebrow">First win</p>
             <p className="mt-1 text-base font-semibold">{created[0].name}</p>
             {starter && <p className="mt-1 text-xs text-[var(--color-subtle)]">Start with: {starter.firstStep}</p>}
             <button type="button" disabled={saving || firstDone} onClick={() => void completeFirst()}
@@ -196,7 +196,7 @@ export function OnboardingScreen() {
   return (
     <main className="mx-auto w-full max-w-xl px-4 pb-12">
       <header className="py-5">
-        <p className="text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">
+        <p className="eyebrow">
           {existing ? 'Edit profile' : 'Welcome to Habibit'}
         </p>
         <h1 className="mt-1 text-xl font-extrabold">{STEPS[step]}</h1>
