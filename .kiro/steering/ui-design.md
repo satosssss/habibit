@@ -104,8 +104,11 @@ Never use color as the only signal. A completed habit also gets a check mark, a 
 - Opt-in, off by default. The switch is device-local (`habibit:cycle` in localStorage), never in the profile.
 - Lives only in Calendar as a third `Cycle` option, rendered only when on. Never show cycle data on Home, Habits,
   Insights, badges, coach, share card, export, sync or the AI route.
-- Every state has a shape: period = pink fill + droplet, predicted = blush + dashed deep-purple border, fertile = lavender
-  + dot, ovulation = lavender + egg, lower fertility = cream. Fertile and lower-fertility are always labelled "estimate",
+- Every cycle day is a 44px circle with a shape: period = pink fill + droplet, fertile = lavender + dot, ovulation =
+  lavender + egg, lower fertility = cream. A **dashed circle always means a period was predicted or expected there**:
+  blush fill for predicted and for "late, not started yet", no fill for "was expected here, it came on another day".
+- Old forecasts are replayed from her logs (never stored), so fixing a log fixes the marks. The Today card has one primary
+  action: Period started today, Period continues today, or Log today. Never add a second primary. Fertile and lower-fertility are always labelled "estimate",
   with the "not birth control" note. Never call any day "safe".
 - Late periods and low moods use calm copy. No red.
 

@@ -249,3 +249,110 @@ describe('cyclePatterns', () => {
     expect(p.lowest).toBeNull();
   });
 });
+
+describe('analyzeCycle: forecast versus what happened', () => {
+  const passed = (a: ReturnType<typeof analyzeCycle>) =>
+    [...a.expected].filter(([, v]) => v === 'passed').map(([d]) => d);
+
+  it('replays the forecast made before each period and records how far off it was', () => {
+    const days = ['2026-08-01', '2026-08-29', '2026-09-29'].flatMap((s) => period(s, 4));
+    const a = analyzeCycle(days, '2026-10-05');
+    expect(a.shifts).toEqual([
+      { forecast: '2026-08-29', actual: '2026-08-29', days: 0 },
+      { forecast: '2026-09-26', actual: '2026-09-29', days: 3 },
+    ]);
+    expect(a.lastShift).toEqual({ forecast: '2026-09-26', actual: '2026-09-29', days: 3 });
+  });
+
+  it('leaves a dashed marker on forecast days that did not happen, and none where it did', () => {
+    const days = ['2026-08-01', '2026-08-29', '2026-09-29'].flatMap((s) => period(s, 4));
+    const a = analyzeCycle(days, '2026-10-05');
+    expect(passed(a)).toEqual(['2026-09-26', '2026-09-27', '2026-09-28']);
+    // phase shading is untouched by the overlay
+    expect(a.marks.get('2026-09-26')).toEqual({ kind: 'lower', phase: 'premenstrual' });
+    expect(a.marks.get('2026-09-29')).toEqual({ kind: 'period', phase: 'period' });
+  });
+
+  it('adjusts the next prediction using the cycle that just happened', () => {
+    const days = ['2026-08-01', '2026-08-29', '2026-09-29'].flatMap((s) => period(s, 4));
+    const a = analyzeCycle(days, '2026-10-05');
+    expect(a.cycleSamples).toBe(2);
+    expect(a.usualCycle).toBe(30);        // mean of 28 and 31, rounded
+    expect(a.nextStart).toBe('2026-10-29');
+  });
+
+  it('shows an early period as the forecast days that never came', () => {
+    const days = ['2026-08-01', '2026-08-29', '2026-09-22'].flatMap((s) => period(s, 4));
+    const a = analyzeCycle(days, '2026-10-05');
+    expect(a.lastShift?.days).toBe(-4);
+    expect(passed(a)).toEqual(['2026-09-26', '2026-09-27', '2026-09-28', '2026-09-29']);
+  });
+
+  it('draws nothing extra when every period came right on time', () => {
+    const days = ['2026-08-01', '2026-08-29', '2026-09-26'].flatMap((s) => period(s, 4));
+    const a = analyzeCycle(days, '2026-10-05');
+    expect(a.shifts.map((s) => s.days)).toEqual([0, 0]);
+    expect(a.expected.size).toBe(0);
+  });
+
+  it('never marks forecast days that are still in the future', () => {
+    const days = ['2026-08-01', '2026-08-29', '2026-09-22'].flatMap((s) => period(s, 4));
+    const a = analyzeCycle(days, '2026-09-24');
+    expect(a.lastShift?.days).toBe(-4);
+    expect(a.expected.size).toBe(0);
+  });
+
+  it('skips a logging gap instead of calling it a shift', () => {
+    const days = [...period('2026-03-01', 3), ...period('2026-07-01', 3), ...period('2026-07-29', 3)];
+    const a = analyzeCycle(days, '2026-08-05');
+    expect(a.shifts).toEqual([{ forecast: '2026-07-29', actual: '2026-07-29', days: 0 }]);
+  });
+
+  it('has no shifts with a single period', () => {
+    const a = analyzeCycle(period('2026-12-01'), '2026-12-11');
+    expect(a.shifts).toEqual([]);
+    expect(a.lastShift).toBeNull();
+    expect(a.expected.size).toBe(0);
+  });
+
+  it('follows an edit: fixing a wrong start date rewrites the replayed forecast', () => {
+    const wrong = ['2026-08-01', '2026-08-29', '2026-09-29'].flatMap((s) => period(s, 4));
+    const fixed = ['2026-08-01', '2026-08-29', '2026-09-26'].flatMap((s) => period(s, 4));
+    expect(analyzeCycle(wrong, '2026-10-05').lastShift?.days).toBe(3);
+    expect(analyzeCycle(fixed, '2026-10-05').lastShift?.days).toBe(0);
+  });
+});
+
+describe('analyzeCycle: a late period', () => {
+  const pending = (a: ReturnType<typeof analyzeCycle>) =>
+    [...a.expected].filter(([, v]) => v === 'pending').map(([d]) => d);
+
+  it('keeps the dashed marker on the days it was expected, up to today', () => {
+    const a = analyzeCycle(period('2026-11-01'), '2026-12-01');
+    expect(a.lateBy).toBe(2);
+    expect(pending(a)).toEqual(['2026-11-29', '2026-11-30', '2026-12-01']);
+  });
+
+  it('stops after the usual period length when it is very late', () => {
+    const a = analyzeCycle(period('2026-11-01'), '2026-12-10');
+    expect(pending(a)).toEqual(['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03']);
+  });
+
+  it('marks nothing before the expected day', () => {
+    const a = analyzeCycle(period('2026-11-13'), '2026-12-11');   // expected today
+    expect(a.lateBy).toBe(0);
+    expect(a.expected.size).toBe(0);
+  });
+
+  it('goes quiet and marks stale after 60 days without a new period', () => {
+    const fresh = analyzeCycle(period('2026-10-01'), '2026-11-30');
+    expect(fresh.stale).toBe(false);
+    const old = analyzeCycle(period('2026-10-01'), '2026-12-01');
+    expect(old.stale).toBe(true);
+    expect([...old.expected.values()]).not.toContain('pending');
+  });
+
+  it('is never stale when nothing is logged', () => {
+    expect(analyzeCycle([], '2026-12-01').stale).toBe(false);
+  });
+});

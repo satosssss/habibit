@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { useState } from 'react';
+import { act, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAll } from '@/lib/repo';
+import { dismissCompletionToast, runToastUndo, useToast } from '@/lib/completionToast';
 import { saveCycleDay } from '@/lib/cycleRepo';
 import { addDays } from '@/lib/dates';
 import type { Cursor } from './MonthNav';
@@ -14,16 +15,19 @@ vi.mock('@/lib/dates', async (importOriginal) => {
 });
 const WAIT = { timeout: 5000 } as const;
 
+let toast: ReturnType<typeof useToast> = null;
+function ToastProbe() { toast = useToast(); return null; }
+
 function Harness({ start = { y: 2026, m: 11 } }: { start?: Cursor }) {
   const [cursor, setCursor] = useState<Cursor>(start);
-  return <CycleView cursor={cursor} setCursor={setCursor} />;
+  return <><ToastProbe /><CycleView cursor={cursor} setCursor={setCursor} /></>;
 }
 const logPeriod = async (start: string, n = 5) => {
   for (let i = 0; i < n; i++) await saveCycleDay({ date: addDays(start, i), flow: 'medium' }, TODAY);
 };
 const cell = (label: RegExp) => screen.findByLabelText(label, {}, WAIT);
 
-beforeEach(async () => { await clearAll(); });
+beforeEach(async () => { await clearAll(); dismissCompletionToast(); toast = null; });
 
 describe('CycleView: nothing logged yet', () => {
   it('explains how to start, with one primary action that opens today', async () => {
@@ -148,5 +152,111 @@ describe('CycleView: late and patterns', () => {
     expect(list).toHaveTextContent('Before your period');
     expect(list).toHaveTextContent('Mostly low (8 days logged). Often: Irritable');
     expect(list).toHaveTextContent('After your period');
+  });
+});
+
+describe('CycleView: forecast marks and self-correcting predictions', () => {
+  // starts Sep 5, Oct 3 (28 days), Nov 5 (33 days); 4-day periods. Today is Dec 11.
+  const seed = async () => { for (const s of ['2026-09-05', '2026-10-03', '2026-11-05']) await logPeriod(s, 4); };
+  const dec = { y: 2026, m: 11 };
+
+  it('keeps a dashed circle where the period was expected and shows the real one in solid pink', async () => {
+    await seed();
+    render(<Harness start={{ y: 2026, m: 10 }} />);
+    const passed = await cell(/^November 1: lower-fertility estimate; period was expected here$/);
+    expect(passed).toHaveAttribute('data-expected', 'passed');
+    expect(passed).toHaveClass('rounded-full', 'border-dashed');
+    expect(passed.querySelector('[data-icon="expected"]')).not.toBeNull();
+    expect(passed.tagName).toBe('BUTTON');
+    const actual = await cell(/^November 5: period, medium flow$/);
+    expect(actual).not.toHaveAttribute('data-expected');
+    expect(actual).toHaveAttribute('data-mark', 'period');
+    expect(actual).toHaveClass('rounded-full');
+    expect(actual.className).not.toContain('border-dashed');
+  });
+
+  it('keeps the circle on the expected days while the period is late', async () => {
+    await seed();
+    render(<Harness start={dec} />);
+    const pending = await cell(/^December 6: period expected, not started yet$/);
+    expect(pending).toHaveAttribute('data-expected', 'pending');
+    expect(pending).toHaveClass('border-dashed');
+    expect(await cell(/^December 9: period expected, not started yet$/)).toBeInTheDocument();
+    expect(await cell(/^December 10: nothing logged$/)).not.toHaveAttribute('data-expected');
+  });
+
+  it('states how the last period compared and what predictions now use', async () => {
+    await seed();
+    render(<Harness start={dec} />);
+    expect(await screen.findByText('Your last period came 5 days later than predicted.', {}, WAIT)).toBeInTheDocument();
+    expect(screen.getByText('Based on your last 2 cycles (about 31 days).')).toBeInTheDocument();
+    expect(screen.getByText('Your period is 5 days later than your usual 31-day cycle.')).toBeInTheDocument();
+  });
+
+  it('says nothing about timing when the last period followed a long logging gap', async () => {
+    for (const start of ['2026-07-01', '2026-07-29', '2026-11-01']) await logPeriod(start, 4);
+    render(<Harness start={dec} />);
+    await screen.findByText(/later than your usual 28-day cycle/, {}, WAIT);
+    expect(screen.queryByText(/Your last period came/)).not.toBeInTheDocument();
+  });
+
+  it('one tap logs "Period started today", keeps the mood, and Undo takes it back', async () => {
+    await seed();
+    await saveCycleDay({ date: TODAY, mood: 3, tags: ['tired'] }, TODAY);
+    render(<Harness start={dec} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Period started today' }, WAIT));
+    expect(await cell(/^December 11: period, medium flow; mood okay; tired$/)).toHaveAttribute('data-mark', 'period');
+    expect(toast?.message).toBe('Period logged for today.');
+    await act(async () => { runToastUndo(); await new Promise((r) => setTimeout(r, 50)); });
+    expect(await cell(/^December 11: mood okay; tired$/)).toHaveAttribute('data-mark', 'none');
+  });
+
+  it('offers "Period continues today" with yesterday\'s flow when she is mid-period', async () => {
+    await saveCycleDay({ date: '2026-12-09', flow: 'light' }, TODAY);
+    await saveCycleDay({ date: '2026-12-10', flow: 'heavy' }, TODAY);
+    render(<Harness />);
+    expect(screen.queryByRole('button', { name: 'Period started today' })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Period continues today' }, WAIT));
+    expect(await cell(/^December 11: period, heavy flow$/)).toHaveAttribute('data-mark', 'period');
+    expect(screen.queryByRole('button', { name: 'Period continues today' })).not.toBeInTheDocument();
+  });
+
+  it('offers "Period started today" when the period is due today', async () => {
+    await logPeriod('2026-11-13');
+    render(<Harness />);
+    expect(await screen.findByRole('button', { name: 'Period started today' }, WAIT)).toHaveClass('btn-primary');
+  });
+
+  it('keeps Add details as the quiet way to the full sheet', async () => {
+    await logPeriod('2026-11-13');
+    render(<Harness />);
+    const details = await screen.findByRole('button', { name: 'Add details' }, WAIT);
+    expect(details).not.toHaveClass('btn-primary');
+    fireEvent.click(details);
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Friday, December 11');
+  });
+
+  it('offers no quick period button mid-cycle', async () => {
+    await logPeriod('2026-12-01');
+    render(<Harness />);
+    await screen.findByRole('button', { name: 'Log today' }, WAIT);
+    expect(screen.queryByRole('button', { name: /Period (started|continues) today/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add details' })).not.toBeInTheDocument();
+  });
+
+  it('pauses predictions after 60 quiet days and asks for the latest period', async () => {
+    await logPeriod('2026-09-01');
+    render(<Harness />);
+    expect(await screen.findByRole('heading', { name: 'Catch up your cycle log' }, WAIT)).toBeInTheDocument();
+    expect(screen.getByText(/Your last logged period was 101 days ago, so predictions are paused/)).toBeInTheDocument();
+    expect(screen.queryByText(/later than your usual/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Period started today/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Log period' })).toBeInTheDocument();
+  });
+
+  it('explains the dashed circles in the legend', async () => {
+    render(<Harness />);
+    const legend = await screen.findByTestId('cycle-legend', {}, WAIT);
+    expect(within(legend).getByText('Expected, came on another day')).toBeInTheDocument();
   });
 });

@@ -82,6 +82,11 @@ export const isPeriodFlow = (flow: unknown): boolean =>
 
 interface Run { start: string; end: string }
 
+/** How a period compared with the forecast made before it (positive days = it came later). */
+export interface Shift { forecast: string; actual: string; days: number }
+/** `pending`: expected now and not here yet. `passed`: it was expected here and did not happen. */
+export type Expected = 'pending' | 'passed';
+
 export interface CycleAnalysis {
   /** One entry per cycle: the start and end of the period that began it. */
   periods: Run[];
@@ -96,9 +101,36 @@ export interface CycleAnalysis {
   lateBy: number;
   today: { cycleDay: number; phase: Phase | null } | null;
   marks: Map<string, DayMark>;
+  /** Dashed-circle overlay, separate from `marks` so phases stay accurate. */
+  expected: Map<string, Expected>;
+  /** One per logged cycle with a valid length, oldest first (the first period has no forecast). */
+  shifts: Shift[];
+  lastShift: Shift | null;
+  /** More than 60 days since the last logged period: predictions pause. */
+  stale: boolean;
 }
 
 const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
+
+interface Cycle { start: string; end: string; runs: Run[] }
+
+/**
+ * The usual cycle and period length from these cycles alone. `ongoing` means
+ * the last cycle's period may still be going, so its length is not final.
+ */
+function usualsOf(cycles: Cycle[], ongoing: boolean): { cycle: number; period: number; samples: number; valid: number[] } {
+  const lengths = cycles.slice(1).map((c, i) => daysBetween(cycles[i].start, c.start));
+  const valid = lengths.filter((n) => n >= MIN_CYCLE && n <= MAX_CYCLE).slice(-SAMPLES);
+  const finished = (ongoing ? cycles.slice(0, -1) : cycles).slice(-SAMPLES);
+  return {
+    cycle: valid.length ? Math.round(mean(valid)) : DEFAULT_CYCLE,
+    period: finished.length
+      ? Math.min(MAX_PERIOD, Math.max(1, Math.round(mean(finished.map((c) => daysBetween(c.start, c.end) + 1)))))
+      : DEFAULT_PERIOD,
+    samples: valid.length,
+    valid,
+  };
+}
 
 /** Consecutive period days, allowing one unlogged day inside a period. */
 function periodRuns(days: CycleDay[]): Run[] {
@@ -127,31 +159,27 @@ function phaseIn(day: string, next: string): { kind: MarkKind; phase: Phase } {
 export function analyzeCycle(days: CycleDay[], today: string): CycleAnalysis {
   const runs = periodRuns(days);
   const marks = new Map<string, DayMark>();
+  const expected = new Map<string, Expected>();
   const empty: CycleAnalysis = {
     periods: [], usualCycle: DEFAULT_CYCLE, usualPeriod: DEFAULT_PERIOD, cycleSamples: 0,
     irregular: false, lastStart: null, nextStart: null, lateBy: 0, today: null, marks,
+    expected, shifts: [], lastShift: null, stale: false,
   };
   if (runs.length === 0) return empty;
 
   // A run that starts too soon after the cycle's start is part of that cycle
   // (mid-cycle bleeding), not a new cycle.
-  const cycles: { start: string; end: string; runs: Run[] }[] = [];
+  const cycles: Cycle[] = [];
   for (const run of runs) {
     const current = cycles[cycles.length - 1];
     if (current && daysBetween(current.start, run.start) < MIN_CYCLE) current.runs.push(run);
     else cycles.push({ start: run.start, end: run.end, runs: [run] });
   }
 
-  const lengths = cycles.slice(1).map((c, i) => daysBetween(cycles[i].start, c.start));
-  const valid = lengths.filter((n) => n >= MIN_CYCLE && n <= MAX_CYCLE).slice(-SAMPLES);
-  const usualCycle = valid.length ? Math.round(mean(valid)) : DEFAULT_CYCLE;
-
   const last = cycles[cycles.length - 1];
   const ongoing = daysBetween(last.end, today) <= 1;
-  const finished = (ongoing ? cycles.slice(0, -1) : cycles).slice(-SAMPLES);
-  const usualPeriod = finished.length
-    ? Math.min(MAX_PERIOD, Math.max(1, Math.round(mean(finished.map((c) => daysBetween(c.start, c.end) + 1)))))
-    : DEFAULT_PERIOD;
+  const usual = usualsOf(cycles, ongoing);
+  const { cycle: usualCycle, period: usualPeriod, valid } = usual;
   const irregular = valid.length >= 3 && Math.max(...valid) - Math.min(...valid) > 7;
 
   const nextStart = addDays(last.start, usualCycle);
@@ -193,18 +221,45 @@ export function analyzeCycle(days: CycleDay[], today: string): CycleAnalysis {
     starts.slice(1).forEach((s, k) => shade(starts[k], s));
   }
 
+  // Forecast replay: what would the app have predicted just before each logged period?
+  const shifts: Shift[] = [];
+  for (let i = 1; i < cycles.length; i++) {
+    const length = daysBetween(cycles[i - 1].start, cycles[i].start);
+    if (length < MIN_CYCLE || length > MAX_CYCLE) continue;       // a logging gap is not a shift
+    const before = usualsOf(cycles.slice(0, i), false);
+    const forecast = addDays(cycles[i - 1].start, before.cycle);
+    shifts.push({ forecast, actual: cycles[i].start, days: daysBetween(forecast, cycles[i].start) });
+    for (let k = 0; k < before.period; k++) {
+      const day = addDays(forecast, k);
+      if (day > today || marks.get(day)?.kind === 'period') continue;
+      expected.set(day, 'passed');
+    }
+  }
+  const stale = daysBetween(last.start, today) > MAX_CYCLE;
+  if (lateBy > 0 && !stale) {
+    for (let k = 0; k < usualPeriod; k++) {
+      const day = addDays(nextStart, k);
+      if (day > today) break;
+      if (marks.get(day)?.kind !== 'period') expected.set(day, 'pending');
+    }
+  }
+
   const cycleDay = daysBetween(last.start, today) + 1;
   return {
     periods: cycles.map(({ start, end }) => ({ start, end })),
     usualCycle,
     usualPeriod,
-    cycleSamples: valid.length,
+    cycleSamples: usual.samples,
     irregular,
     lastStart: last.start,
     nextStart,
     lateBy,
     today: cycleDay >= 1 ? { cycleDay, phase: lateBy > 0 ? null : marks.get(today)?.phase ?? null } : null,
     marks,
+    expected,
+    shifts,
+    lastShift: shifts.length ? shifts[shifts.length - 1] : null,
+    stale,
   };
 }
 

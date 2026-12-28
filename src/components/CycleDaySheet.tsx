@@ -1,8 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { FEELINGS, FEELING_LABELS, FLOWS, FLOW_LABELS, MOODS, type CycleDay, type Flow } from '@/lib/cycle';
-import { saveCycleDay, undoCycleDay } from '@/lib/cycleRepo';
-import { showUndoToast } from '@/lib/completionToast';
+import { saveCycleDayWithUndo } from '@/lib/cycleActions';
 import { formatLong, formatShort } from '@/lib/dates';
 import { Sheet } from './Sheet';
 
@@ -37,10 +36,9 @@ export function CycleDaySheet({
     if (saving) return;
     setSaving(true);
     try {
-      const { before, after } = await saveCycleDay({ date, flow, mood, tags }, today);
+      await saveCycleDayWithUndo({ date, flow, mood, tags }, today,
+        { saved: `Saved ${formatShort(date)}.`, cleared: `Cleared ${formatShort(date)}.` });
       onClose();
-      showUndoToast(after ? `Saved ${formatShort(date)}.` : `Cleared ${formatShort(date)}.`,
-        () => { void undoCycleDay(date, before, after); });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save. Try again.");
     } finally {

@@ -2,11 +2,13 @@
 import { Droplet, Egg } from 'lucide-react';
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import {
-  analyzeCycle, cyclePatterns, daysBetween, FEELING_LABELS, FLOW_LABELS, moodLabel, PATTERN_CYCLES, PHASE_LABELS, PHASE_NOTES,
-  type CycleDay, type DayMark, type Feeling, type Phase,
+  analyzeCycle, cyclePatterns, daysBetween, FEELING_LABELS, FLOW_LABELS, isPeriodFlow, moodLabel, PATTERN_CYCLES,
+  PHASE_LABELS, PHASE_NOTES,
+  type CycleDay, type DayMark, type Expected, type Feeling, type Flow, type Phase,
 } from '@/lib/cycle';
+import { logPeriodDay } from '@/lib/cycleActions';
 import { listCycleDays } from '@/lib/cycleRepo';
-import { classifyDate, formatShort, monthGrid, todayKey } from '@/lib/dates';
+import { addDays, classifyDate, formatShort, monthGrid, todayKey } from '@/lib/dates';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { CycleDaySheet } from './CycleDaySheet';
 import { labelDate, MonthNav, WeekdayHeader, type Cursor } from './MonthNav';
@@ -26,21 +28,36 @@ const MARK_TEXT: Record<DayMark['kind'], string> = {
   ovulation: 'ovulation, estimate',
   lower: 'lower-fertility estimate',
 };
+const EXPECTED_TEXT: Record<Expected, string> = {
+  pending: 'period expected, not started yet',
+  passed: 'period was expected here',
+};
 
-const CELL = 'relative flex h-11 w-11 flex-col items-center justify-center gap-0.5 rounded-xl text-sm';
-const KIND_CLASS: Record<DayMark['kind'], string> = {
+// Every cycle day is a 44px circle. A dashed outline always means "a period was predicted or expected here".
+const CELL = 'relative flex h-11 w-11 flex-col items-center justify-center gap-0.5 rounded-full text-sm';
+const FILL: Record<DayMark['kind'], string> = {
   period: 'bg-[var(--color-accent)] font-bold text-[var(--color-on-accent)]',
-  predicted: 'border-2 border-dashed border-[var(--color-accent-ink)] bg-[var(--color-blush)]',
+  predicted: 'bg-[var(--color-blush)]',
   fertile: 'bg-[var(--color-muted)]',
-  ovulation: 'border-2 border-[var(--color-brand)] bg-[var(--color-muted)]',
+  ovulation: 'bg-[var(--color-muted)]',
   lower: 'bg-[var(--color-cream)]',
 };
+const DASHED = 'border-2 border-dashed border-[var(--color-accent-ink)]';
+const SOLID_BRAND = 'border-2 border-[var(--color-brand)]';
+
+/** Fill and outline for one day: its phase mark, plus the dashed overlay when a period was expected. */
+function lookOf(mark: DayMark | undefined, expected: Expected | undefined): string {
+  const fill = expected === 'pending' ? FILL.predicted : mark ? FILL[mark.kind] : '';
+  const border = expected || mark?.kind === 'predicted' ? DASHED : mark?.kind === 'ovulation' ? SOLID_BRAND : '';
+  return `${fill} ${border}`.trim();
+}
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** The small shape that carries each state, so colour is never the only signal. */
-function MarkIcon({ kind, spotting }: { kind: DayMark['kind'] | undefined; spotting: boolean }) {
+function MarkIcon({ kind, spotting, expected }: { kind: DayMark['kind'] | undefined; spotting: boolean; expected?: boolean }) {
   if (kind === 'period') return <Droplet aria-hidden data-icon="period" size={10} className="fill-current" />;
+  if (expected) return <Droplet aria-hidden data-icon="expected" size={10} className="text-[var(--color-accent-ink)]" />;
   if (kind === 'predicted' || spotting) {
     return <Droplet aria-hidden data-icon={kind === 'predicted' ? 'predicted' : 'spotting'} size={10}
                     className="text-[var(--color-accent-ink)]" />;
@@ -50,22 +67,28 @@ function MarkIcon({ kind, spotting }: { kind: DayMark['kind'] | undefined; spott
   return null;
 }
 
-function cellLabel(key: string, mark: DayMark | undefined, day: CycleDay | undefined, future: boolean): string {
+function cellLabel(
+  key: string, mark: DayMark | undefined, expected: Expected | undefined, day: CycleDay | undefined, future: boolean,
+): string {
   const parts: string[] = [];
   if (day?.flow === 'spotting') parts.push('spotting');
   else if (day?.flow) parts.push(`period, ${FLOW_LABELS[day.flow].toLowerCase()} flow`);
   else if (mark) parts.push(MARK_TEXT[mark.kind]);
   if (mark && day?.flow === 'spotting') parts.push(MARK_TEXT[mark.kind]);
+  if (expected) parts.push(EXPECTED_TEXT[expected]);
   if (day?.mood) parts.push(`mood ${moodLabel(day.mood).toLowerCase()}`);
   if (day?.tags?.length) parts.push(day.tags.map((t) => FEELING_LABELS[t as Feeling]?.toLowerCase() ?? t).join(', '));
   if (!parts.length) parts.push(future ? 'upcoming' : 'nothing logged');
   return `${labelDate(key)}: ${parts.join('; ')}`;
 }
 
+interface QuickAction { label: string; flow: Exclude<Flow, 'spotting'> }
+
 /**
  * Calendar's Cycle view (cycle tracker spec): today's cycle summary, a month
- * of period / fertile / lower-fertility shading, the day sheet, and patterns
- * from her own history. Only rendered when cycle tracking is switched on.
+ * of period / fertile / lower-fertility shading with dashed circles where a
+ * period is predicted or was expected, the day sheet, and patterns from her
+ * own history. Only rendered when cycle tracking is switched on.
  */
 export function CycleView({ cursor, setCursor }: { cursor: Cursor; setCursor: Dispatch<SetStateAction<Cursor>> }) {
   const [mounted, setMounted] = useState(false);
@@ -77,14 +100,41 @@ export function CycleView({ cursor, setCursor }: { cursor: Cursor; setCursor: Di
   const patterns = useMemo(() => (days ? cyclePatterns(days, today) : undefined), [days, today]);
   const grid = useMemo(() => monthGrid(cursor.y, cursor.m + 1), [cursor]);
   const [sheetDate, setSheetDate] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!mounted || !analysis || !patterns) {
     return <div aria-hidden className="skeleton h-40 w-full rounded-[20px]" />;
   }
 
+  // One tap to log the period without opening the sheet, only when it makes sense today.
+  const todayRow = byDate.get(today);
+  const yesterdayFlow = byDate.get(addDays(today, -1))?.flow;
+  let quick: QuickAction | null = null;
+  if (analysis.lastStart && analysis.nextStart && !analysis.stale && !isPeriodFlow(todayRow?.flow)) {
+    if (yesterdayFlow && isPeriodFlow(yesterdayFlow)) {
+      quick = { label: 'Period continues today', flow: yesterdayFlow as QuickAction['flow'] };
+    } else if (daysBetween(today, analysis.nextStart) <= 2) {
+      quick = { label: 'Period started today', flow: 'medium' };
+    }
+  }
+  const runQuick = async () => {
+    if (!quick || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await logPeriodDay(today, quick.flow, todayRow, today, 'Period logged for today.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <>
-      <TodayCard analysis={analysis} ready={patterns.ready} today={today} onLog={() => setSheetDate(today)} />
+      <TodayCard analysis={analysis} ready={patterns.ready} today={today} quick={quick} busy={busy} error={error}
+                 onQuick={() => void runQuick()} onLog={() => setSheetDate(today)} />
 
       <section aria-label="Cycle calendar" className="mt-4">
         <MonthNav cursor={cursor} setCursor={setCursor} mounted={mounted} />
@@ -94,31 +144,33 @@ export function CycleView({ cursor, setCursor }: { cursor: Cursor; setCursor: Di
             if (!key) return <span key={`blank-${i}`} aria-hidden className="h-11 w-11" />;
             const future = classifyDate(key, today) === 'future';
             const mark = analysis.marks.get(key);
+            const expected = analysis.expected.get(key);
             const day = byDate.get(key);
             const spotting = day?.flow === 'spotting';
             const logged = !!(day?.mood || day?.tags?.length);
-            const label = cellLabel(key, mark, day, future);
+            const label = cellLabel(key, mark, expected, day, future);
             const content = (
               <>
                 <span aria-hidden>{Number(key.slice(8))}</span>
-                <MarkIcon kind={mark?.kind} spotting={spotting} />
+                <MarkIcon kind={mark?.kind} spotting={spotting} expected={!!expected} />
                 {logged && (
                   <span aria-hidden data-icon="logged"
                         className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-[var(--color-fg)]" />
                 )}
               </>
             );
-            const look = `${CELL} ${mark ? KIND_CLASS[mark.kind] : ''}`;
+            const look = `${CELL} ${lookOf(mark, expected)}`;
+            const attrs = { 'aria-label': label, 'data-mark': mark?.kind ?? 'none', 'data-expected': expected };
             if (future) {
               return (
-                <span key={key} aria-disabled="true" aria-label={label} data-mark={mark?.kind ?? 'none'}
+                <span key={key} aria-disabled="true" {...attrs}
                       className={`${look} ${mark ? '' : 'text-[var(--color-subtle)]'}`}>
                   {content}
                 </span>
               );
             }
             return (
-              <button key={key} type="button" aria-label={label} data-mark={mark?.kind ?? 'none'}
+              <button key={key} type="button" {...attrs}
                       aria-current={key === today ? 'date' : undefined}
                       onClick={() => setSheetDate(key)}
                       className={`${look} hover:brightness-95${key === today ? ' ring-2 ring-[var(--color-fg)] ring-offset-2 ring-offset-[var(--color-bg)]' : ''}`}>
@@ -140,11 +192,16 @@ export function CycleView({ cursor, setCursor }: { cursor: Cursor; setCursor: Di
   );
 }
 
-function TodayCard({ analysis, ready, today, onLog }: {
-  analysis: ReturnType<typeof analyzeCycle>; ready: boolean; today: string; onLog: () => void;
+function TodayCard({ analysis, ready, today, quick, busy, error, onQuick, onLog }: {
+  analysis: ReturnType<typeof analyzeCycle>; ready: boolean; today: string;
+  quick: QuickAction | null; busy: boolean; error: string | null; onQuick: () => void; onLog: () => void;
 }) {
   const card = 'rounded-[20px] border border-[var(--color-line)] bg-[var(--color-panel)] p-5 shadow-[0_4px_16px_rgba(46,34,74,.08)]';
-  const cta = (label: string) => <button type="button" onClick={onLog} className="btn-primary mt-4 px-5">{label}</button>;
+  const primary = (label: string, onClick: () => void) => (
+    <button type="button" onClick={onClick} disabled={busy} aria-busy={busy || undefined} className="btn-primary px-5">{label}</button>
+  );
+  const problem = error && <p role="alert" className="mt-3 text-sm text-[var(--color-danger)]">{error}</p>;
+
   if (!analysis.lastStart || !analysis.nextStart || !analysis.today) {
     return (
       <section aria-labelledby="cycle-today" className={card}>
@@ -152,7 +209,18 @@ function TodayCard({ analysis, ready, today, onLog }: {
         <p className="mt-1 text-sm text-[var(--color-subtle)]">
           Log the first day of your last period to see predictions. Tap any past day in the calendar to log it.
         </p>
-        {cta('Log period')}
+        <div className="mt-4">{primary('Log period', onLog)}</div>
+      </section>
+    );
+  }
+  if (analysis.stale) {
+    return (
+      <section aria-labelledby="cycle-today" className={card}>
+        <h2 id="cycle-today" className="text-base font-extrabold">Catch up your cycle log</h2>
+        <p className="mt-1 text-sm text-[var(--color-subtle)]">
+          {`Your last logged period was ${daysBetween(analysis.lastStart, today)} days ago, so predictions are paused. Log your latest period to start again. Tap any past day in the calendar to log it.`}
+        </p>
+        <div className="mt-4">{primary('Log period', onLog)}</div>
       </section>
     );
   }
@@ -166,6 +234,7 @@ function TodayCard({ analysis, ready, today, onLog }: {
   const note = analysis.lateBy > 0
     ? 'Cycles shift with stress, sleep, travel and illness. Log it when it starts.'
     : phase ? PHASE_NOTES[phase] : null;
+  const shift = analysis.lastShift && analysis.lastShift.actual === analysis.lastStart ? analysis.lastShift : null;
   return (
     <section aria-labelledby="cycle-today" className={card}>
       <h2 id="cycle-today" className="text-base font-extrabold">{`Day ${cycleDay} of your cycle`}</h2>
@@ -173,8 +242,19 @@ function TodayCard({ analysis, ready, today, onLog }: {
         <p className="mt-1 text-sm font-semibold text-[var(--color-accent-ink)]">{PHASE_LABELS[phase]}</p>
       )}
       <p className="mt-2 text-sm">{next}</p>
-      {analysis.cycleSamples === 0 && (
+      {analysis.cycleSamples === 0 ? (
         <p className="mt-1 text-sm text-[var(--color-subtle)]">Based on a typical 28-day cycle until you log your next period.</p>
+      ) : (
+        <p className="mt-1 text-sm text-[var(--color-subtle)]">
+          {`Based on your last ${plural(analysis.cycleSamples, 'cycle')} (about ${analysis.usualCycle} days).`}
+        </p>
+      )}
+      {shift && (
+        <p className="mt-1 text-sm text-[var(--color-subtle)]">
+          {shift.days === 0
+            ? 'Your last period came right on time.'
+            : `Your last period came ${plural(Math.abs(shift.days), 'day')} ${shift.days > 0 ? 'later' : 'earlier'} than predicted.`}
+        </p>
       )}
       {analysis.irregular && (
         <p className="mt-1 text-sm text-[var(--color-subtle)]">Your cycles vary by more than a week, so predictions are rough.</p>
@@ -183,19 +263,28 @@ function TodayCard({ analysis, ready, today, onLog }: {
       {!ready && note && (
         <p className="mt-2 text-xs text-[var(--color-subtle)]">Everyone is different. Your own patterns appear after a few cycles.</p>
       )}
-      {cta('Log today')}
+      {problem}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        {quick ? (
+          <>
+            {primary(quick.label, onQuick)}
+            <button type="button" onClick={onLog} className="btn-glass px-4 py-2.5 text-sm font-semibold">Add details</button>
+          </>
+        ) : primary('Log today', onLog)}
+      </div>
     </section>
   );
 }
 
 function Legend() {
-  const swatch = 'grid h-5 w-5 place-items-center rounded-md';
-  const items: { label: string; className: string; kind?: DayMark['kind']; logged?: boolean }[] = [
-    { label: 'Period', className: KIND_CLASS.period, kind: 'period' },
-    { label: 'Predicted period', className: KIND_CLASS.predicted, kind: 'predicted' },
-    { label: 'Fertile (estimate)', className: KIND_CLASS.fertile, kind: 'fertile' },
-    { label: 'Ovulation (estimate)', className: KIND_CLASS.ovulation, kind: 'ovulation' },
-    { label: 'Lower fertility (estimate)', className: KIND_CLASS.lower, kind: 'lower' },
+  const swatch = 'grid h-5 w-5 place-items-center rounded-full';
+  const items: { label: string; className: string; kind?: DayMark['kind']; expected?: boolean; logged?: boolean }[] = [
+    { label: 'Period', className: lookOf({ kind: 'period', phase: 'period' }, undefined), kind: 'period' },
+    { label: 'Predicted period', className: lookOf({ kind: 'predicted', phase: 'period' }, undefined), kind: 'predicted' },
+    { label: 'Expected, came on another day', className: lookOf(undefined, 'passed'), expected: true },
+    { label: 'Fertile (estimate)', className: lookOf({ kind: 'fertile', phase: 'fertile' }, undefined), kind: 'fertile' },
+    { label: 'Ovulation (estimate)', className: lookOf({ kind: 'ovulation', phase: 'fertile' }, undefined), kind: 'ovulation' },
+    { label: 'Lower fertility (estimate)', className: lookOf({ kind: 'lower', phase: 'luteal' }, undefined), kind: 'lower' },
     { label: 'Mood or feelings logged', className: 'relative border border-[var(--color-line)]', logged: true },
   ];
   return (
@@ -204,7 +293,7 @@ function Legend() {
         {items.map((item) => (
           <li key={item.label} className="flex items-center gap-1.5">
             <span aria-hidden className={`${swatch} ${item.className}`}>
-              {item.kind && <MarkIcon kind={item.kind} spotting={false} />}
+              {(item.kind || item.expected) && <MarkIcon kind={item.kind} spotting={false} expected={item.expected} />}
               {item.logged && <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-fg)]" />}
             </span>
             {item.label}
