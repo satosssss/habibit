@@ -92,3 +92,23 @@ Component split, exact Tailwind classes within the design rules, test names.
 ## Calls I made (not discussed with the owner)
 Device-local switch; export excludes the log; reset includes it; spotting is not a period; 15–60 day validity; the
 tag list and mood words; no reminders. All easy to change.
+
+## Amendment 2026-12-12: forecast marks and self-correcting predictions
+Owner request: broken-circle marks for the predicted period, and marks for when it really came, so a mismatch is visible
+and the next prediction adjusts. Picked approach: derive old forecasts from her logs (no new storage).
+
+- **Forecast replay.** For each logged cycle `i >= 1` with a valid length (15 to 60 days), recompute the usual cycle and period
+  length from cycles `0..i-1` only. `forecast = start(i-1) + usualCycle`. A shift is `{ forecast, actual, days }` with
+  `days = actual - forecast` (positive = later). Fixing or deleting an old log changes the replay, which is correct.
+- **Expected overlay** (separate from phase marks, so phases stay accurate):
+  - `passed`: a day inside a past forecast's period span that was not logged as a period day and is not after today.
+  - `pending`: while the period is late, the expected span (usual period length, from the expected start) up to today.
+  - When logged days cover the whole forecast span (on time), nothing extra is drawn.
+- **Stale:** more than 60 days since the last logged start. Predictions pause (no pending marks) and the card asks for the
+  latest period instead of counting "days late".
+- **Look:** every cycle cell is a 44px circle. Expected and predicted days have a dashed circle outline (predicted and pending
+  also blush fill, passed has none). Logged period days are solid pink with a droplet. Labels say what happened.
+- **Today card:** states how the last period compared with its forecast and how many cycles predictions now use.
+  One primary action: `Period started today` (due within 2 days or late), `Period continues today` (yesterday was a
+  period day), else `Log today`. The quick actions save a medium flow (or yesterday's flow), keep any mood and feelings
+  already logged for the day, and offer Undo. A quiet `Add details` opens the full sheet.
