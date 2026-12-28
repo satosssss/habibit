@@ -1,0 +1,435 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T07:10:44Z",
+  "title": "Design System: Habibit",
+  "extensions": {
+    "colorMeta": {
+      "canvas-lavender": {
+        "role": "neutral",
+        "displayName": "Canvas Lavender",
+        "canonical": "#F7F4FC",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#262427",
+          "#434146",
+          "#626066",
+          "#838187",
+          "#A6A4A9",
+          "#CAC8CC",
+          "#EFEEF1"
+        ]
+      },
+      "surface-white": {
+        "role": "neutral",
+        "displayName": "Surface White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "plum-ink": {
+        "role": "neutral",
+        "displayName": "Plum Ink",
+        "canonical": "#2E224A",
+        "tonalRamp": [
+          "#0C0915",
+          "#262136",
+          "#443C5B",
+          "#645A82",
+          "#857BA6",
+          "#A79FC3",
+          "#CBC5E0",
+          "#EFECFE"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "#6E6585",
+        "tonalRamp": [
+          "#0C0A12",
+          "#262231",
+          "#443E53",
+          "#645C78",
+          "#857D9B",
+          "#A7A1BA",
+          "#CBC6D9",
+          "#EFECF9"
+        ]
+      },
+      "lavender-tint": {
+        "role": "neutral",
+        "displayName": "Lavender Tint",
+        "canonical": "#EDE7FB",
+        "tonalRamp": [
+          "#0C0A0F",
+          "#26242B",
+          "#43404B",
+          "#635E6E",
+          "#847F90",
+          "#A7A2B0",
+          "#CAC7D2",
+          "#EFEDF4"
+        ]
+      },
+      "periwinkle-line": {
+        "role": "neutral",
+        "displayName": "Periwinkle Line",
+        "canonical": "#E0D7F5",
+        "tonalRamp": [
+          "#0C0A11",
+          "#26232F",
+          "#443F50",
+          "#645D74",
+          "#857E96",
+          "#A7A1B6",
+          "#CBC6D6",
+          "#F0ECF7"
+        ]
+      },
+      "bubblegum-pink": {
+        "role": "primary",
+        "displayName": "Bubblegum Pink",
+        "canonical": "#FF6B9E",
+        "tonalRamp": [
+          "#1E0009",
+          "#480522",
+          "#76153D",
+          "#A7275B",
+          "#CF4D7C",
+          "#E87F9F",
+          "#FFAEC5",
+          "#FFDDEB"
+        ]
+      },
+      "orchid-purple": {
+        "role": "secondary",
+        "displayName": "Orchid Purple",
+        "canonical": "#7C5CFA",
+        "tonalRamp": [
+          "#0C0229",
+          "#25125B",
+          "#412891",
+          "#6040CC",
+          "#7F66F3",
+          "#9F93FF",
+          "#C3BDFF",
+          "#EAE7FF"
+        ]
+      },
+      "deep-purple-ink": {
+        "role": "secondary",
+        "displayName": "Deep Purple Ink",
+        "canonical": "#532C9E",
+        "tonalRamp": [
+          "#0D0422",
+          "#28184D",
+          "#46307D",
+          "#674AB0",
+          "#876CD6",
+          "#A895EC",
+          "#CBBEFF",
+          "#EFE8FF"
+        ]
+      },
+      "blush": {
+        "role": "tertiary",
+        "displayName": "Blush",
+        "canonical": "#FFE4EE",
+        "tonalRamp": [
+          "#0F090B",
+          "#2C2226",
+          "#4C3D43",
+          "#6F5B62",
+          "#917B84",
+          "#B29FA6",
+          "#D3C5CA",
+          "#F5EBEF"
+        ]
+      },
+      "cream": {
+        "role": "tertiary",
+        "displayName": "Cream",
+        "canonical": "#FFF3D9",
+        "tonalRamp": [
+          "#0E0B06",
+          "#29251A",
+          "#484132",
+          "#6A604C",
+          "#8B816C",
+          "#ACA493",
+          "#CFC9BB",
+          "#F2EEE5"
+        ]
+      },
+      "amber-flame": {
+        "role": "tertiary",
+        "displayName": "Amber Flame",
+        "canonical": "#FFA94D",
+        "tonalRamp": [
+          "#190500",
+          "#3E1A00",
+          "#673200",
+          "#934D00",
+          "#B86F0F",
+          "#D3975B",
+          "#EDBF94",
+          "#FFE8CB"
+        ]
+      },
+      "brick-red": {
+        "role": "neutral",
+        "displayName": "Brick Red",
+        "canonical": "#C4161C",
+        "tonalRamp": [
+          "#210000",
+          "#4D0003",
+          "#7E0B0E",
+          "#B21C1D",
+          "#DB4841",
+          "#F37D72",
+          "#FFAEA3",
+          "#FFDDD5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "The one title at the top of a screen."
+      },
+      "card-title": {
+        "displayName": "Card Title",
+        "purpose": "Headings inside a card or sheet."
+      },
+      "big-number": {
+        "displayName": "Big Number",
+        "purpose": "Value readouts and the cycle day count."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Supporting lines, helper text and messages."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Small uppercase section labels and form group names."
+      },
+      "nav-label": {
+        "displayName": "Nav Label",
+        "purpose": "The words under the tab icons."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 4px 16px rgba(46,34,74,0.08)",
+        "purpose": "Resting cards and rows."
+      },
+      {
+        "name": "card-hover",
+        "value": "0 8px 24px rgba(46,34,74,0.12)",
+        "purpose": "Card hover, with a 2px lift."
+      },
+      {
+        "name": "button",
+        "value": "0 4px 0 #2E224A",
+        "purpose": "The hard offset shadow under pill buttons."
+      },
+      {
+        "name": "button-pressed",
+        "value": "0 1px 0 #2E224A",
+        "purpose": "A pressed button, sunk 3px."
+      },
+      {
+        "name": "card-dark",
+        "value": "0 4px 16px rgba(0,0,0,0.35)",
+        "purpose": "Cards in the dark theme."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press",
+        "value": "120ms ease",
+        "purpose": "Button lift and sink; chips and hover fills."
+      },
+      {
+        "name": "press-down",
+        "value": "60ms ease",
+        "purpose": "The instant a button is pressed."
+      },
+      {
+        "name": "surface",
+        "value": "200ms ease",
+        "purpose": "Card hover, input focus."
+      },
+      {
+        "name": "reveal",
+        "value": "700ms cubic-bezier(0.34, 1.56, 0.64, 1)",
+        "purpose": "Content entering: rises 24px and unblurs, 80ms stagger. A gentle overshoot."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Every transition and animation collapses; background blobs stop."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a screen or card.",
+      "html": "<button class=\"ds-btn-primary\">Save period</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;background:var(--color-accent);color:var(--color-on-accent);border:2px solid var(--color-shadow-ink);border-radius:999px;padding:.7rem 1.5rem;font:700 1rem/1.5 var(--font-body),system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 var(--color-shadow-ink);transition:transform .12s ease,box-shadow .12s ease}.ds-btn-primary:hover{transform:translateY(-1px);box-shadow:0 5px 0 var(--color-shadow-ink)}.ds-btn-primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--color-shadow-ink);transition-duration:.06s}.ds-btn-primary:focus-visible{outline:3px solid var(--color-brand);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A supporting action beside the primary one.",
+      "html": "<button class=\"ds-btn-secondary\">Add details</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;background:var(--glass-bg);color:var(--color-fg);border:2px solid var(--color-edge);border-radius:999px;padding:.7rem 1.5rem;font:600 1rem/1.5 var(--font-body),system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 var(--color-shadow-ink);transition:background .12s ease,transform .12s ease,box-shadow .12s ease}.ds-btn-secondary:hover{background:var(--color-muted);transform:translateY(-1px);box-shadow:0 5px 0 var(--color-shadow-ink)}.ds-btn-secondary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--color-shadow-ink)}.ds-btn-secondary:focus-visible{outline:3px solid var(--color-brand);outline-offset:2px}"
+    },
+    {
+      "name": "Choice Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "One option in a group; selection shown by aria-pressed.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"false\">Light</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 1rem;background:var(--glass-bg);border:2px solid var(--color-edge-soft);border-radius:999px;color:var(--color-fg);font:600 .875rem/1.43 var(--font-body),system-ui,sans-serif;cursor:pointer;transition:background .12s ease,border-color .12s ease}.ds-chip:hover{background:var(--color-muted)}.ds-chip:focus-visible{outline:3px solid var(--color-brand);outline-offset:2px}"
+    },
+    {
+      "name": "Selected Chip",
+      "kind": "chip",
+      "refersTo": "chip-selected",
+      "description": "The chosen option: pink fill, plum label.",
+      "html": "<button class=\"ds-chip ds-chip-on\" aria-pressed=\"true\">Medium</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 1rem;background:var(--glass-bg);border:2px solid var(--color-edge-soft);border-radius:999px;color:var(--color-fg);font:600 .875rem/1.43 var(--font-body),system-ui,sans-serif;cursor:pointer}.ds-chip-on{background:var(--color-accent);color:var(--color-on-accent);border-color:var(--color-edge)}.ds-chip:focus-visible{outline:3px solid var(--color-brand);outline-offset:2px}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A flat white container with a hairline border and a soft shadow.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-title\">Day 11 of your cycle</h2><p class=\"ds-card-text\">Next period in about 18 days.</p></section>",
+      "css": ".ds-card{background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:20px;box-shadow:0 4px 16px rgba(46,34,74,.08);padding:1.25rem;color:var(--color-fg);transition:box-shadow .2s ease,transform .2s ease}.ds-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(46,34,74,.12)}.ds-card-title{margin:0 0 .25rem;font:800 1rem/1.5 var(--font-display),system-ui,sans-serif;letter-spacing:-.01em}.ds-card-text{margin:0;font:400 .875rem/1.43 var(--font-body),system-ui,sans-serif;color:var(--color-subtle)}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A pill field with a plum outline that turns purple on focus.",
+      "html": "<label class=\"ds-label\">Another date<input class=\"ds-input\" type=\"text\" placeholder=\"Pick a day\"></label>",
+      "css": ".ds-label{display:block;font:400 .875rem/1.43 var(--font-body),system-ui,sans-serif;color:var(--color-subtle)}.ds-input{display:block;width:100%;margin-top:.25rem;background:var(--glass-input-bg);border:2px solid var(--color-edge);border-radius:999px;color:var(--color-fg);padding:.7rem 1.25rem;font:400 1rem/1.5 var(--font-body),system-ui,sans-serif;outline:none;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease}.ds-input::placeholder{color:var(--color-placeholder)}.ds-input:focus{border-color:var(--color-brand);box-shadow:0 0 0 3px var(--glass-input-focus-ring)}"
+    },
+    {
+      "name": "Navigation Pill",
+      "kind": "nav",
+      "refersTo": "nav-pill",
+      "description": "The floating phone tab bar; the active tab is pink.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a class=\"ds-tab ds-tab-on\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z\"/></svg><span>Home</span></a><a class=\"ds-tab\" href=\"#\"><span>Habits</span></a><a class=\"ds-tab\" href=\"#\"><span>Calendar</span></a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:.25rem;background:var(--glass-nav-bg);border:2px solid var(--color-shadow-ink);border-radius:999px;padding:.25rem;box-shadow:0 4px 0 var(--color-shadow-ink)}.ds-tab{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;min-height:48px;padding:0 .25rem;border-radius:999px;color:var(--color-subtle);font:600 .6875rem/1.4 var(--font-body),system-ui,sans-serif;text-decoration:none}.ds-tab-on{background:var(--color-accent);color:var(--color-on-accent)}.ds-tab:focus-visible{outline:3px solid var(--color-brand);outline-offset:2px}"
+    },
+    {
+      "name": "Cycle Day",
+      "kind": "custom",
+      "refersTo": "nav-tab-active",
+      "description": "A 44px calendar circle: solid pink = period, dashed purple = a period was expected.",
+      "html": "<div class=\"ds-days\"><span class=\"ds-day ds-day-period\">8</span><span class=\"ds-day ds-day-expected\">12</span><span class=\"ds-day\">13</span></div>",
+      "css": ".ds-days{display:flex;gap:.25rem}.ds-day{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;color:var(--color-fg);font:400 .875rem/1.43 var(--font-body),system-ui,sans-serif}.ds-day-period{background:var(--color-accent);color:var(--color-on-accent);font-weight:700}.ds-day-expected{border:2px dashed var(--color-accent-ink);background:var(--color-blush)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Friendly Sticker Sheet",
+    "overview": "A pale lavender sheet with flat white cards laid on it, and pink pill buttons you can really press: they sink into their own shadow. It is friendly and a little playful, but the mood is calm. Nothing blinks, nothing scolds, and a missed day looks the same as any other day.\n\nThe person using it may well be tired or irritated, especially on the cycle side. So every screen asks for as little as possible: one clear action, large targets, plain words, and an Undo for every slip.\n\nOwner direction, not yet applied: the design should be soft. Today the outlines are crisp (2px plum) and the button shadow is hard (4px, no blur). Softening those edges is the next design step; this file records the system as it is now.",
+    "keyCharacteristics": [
+      "Flat white cards on a pale lavender canvas, with a soft low shadow.",
+      "Pill-shaped buttons and chips with a 2px outline; primary buttons sink when pressed.",
+      "One action colour (pink) with plum text, so contrast always holds.",
+      "Purple is for focus and brand, never for body text on small sizes.",
+      "A shape or word always travels with a colour, so state is never colour alone.",
+      "Calm, warm, plain language; reversible actions use Undo instead of confirmation dialogs."
+    ],
+    "rules": [
+      {
+        "name": "The One Action Colour Rule",
+        "body": "Pink (#FF6B9E) means \"do this\" or \"this is on\": the primary button, the selected chip, the active tab, the add button. It is never decoration, and it always carries plum text, never white (white on pink is 2.7:1).",
+        "section": "colors"
+      },
+      {
+        "name": "The Muted Is Surface Rule",
+        "body": "Lavender tint, periwinkle and the blush and cream fills are surfaces and borders. They are never text colours, and a periwinkle border alone is never the only edge of a control (1.38:1).",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Label Rule",
+        "body": "Every small section label (\"Theme\", \"Period\", \"Flow\") is the same 12px bold uppercase slate label with 0.1em spacing, never restyled per screen.",
+        "section": "typography"
+      },
+      {
+        "name": "The Press Rule",
+        "body": "A primary or secondary button rests on a 4px hard shadow and sinks 3px, shadow collapsing to 1px, when pressed. Icon buttons keep their own height so they stay round.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Pill Rule",
+        "body": "Anything you tap is a pill or a circle. Cards and sheets are the only rounded rectangles: 20px for cards, 24px for sheets.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep text plum (#2E224A) on white or lavender: 14.5:1 and 13.4:1.",
+      "Do keep every tap target at least 44px tall and wide, with 8px between neighbours.",
+      "Do pair every colour state with a shape or a word: a completed habit gets a check, a period day gets a droplet, an estimate says \"estimate\".",
+      "Do give every control a visible 3px orchid-purple focus ring with a 2px offset, in light and dark.",
+      "Do use the CSS variables in `globals.css`; never write a raw hex in a component.",
+      "Do respect reduced motion: collapse durations to near zero and stop the drifting background blobs.",
+      "Do use Undo after reversible changes, and a confirmation only for deleting or erasing.",
+      "Do keep one primary button on a screen or card."
+    ],
+    "donts": [
+      "Don't put white text on pink, or small white text on purple (4.4:1 fails).",
+      "Don't use amber (#FFA94D) as text or as the only signal (1.9:1 on white).",
+      "Don't use red for a missed day, a late period or a low mood; red is for errors and destructive actions only.",
+      "Don't call any day \"safe\"; fertile and lower-fertility days are always labelled estimates.",
+      "Don't add a second stepper or a badge over a habit row control, or a third control without a design change first.",
+      "Don't set a `min-height` on `.btn-primary` or `.btn-glass`; icon buttons sized `h-10 w-10` must stay round.",
+      "Don't copy colours, fonts or features from Grit or Habitz; they were references for ideas only."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "b0d827cc1b3f67e6376473ae4f0a964b2f2465b2434ca061cae5e6791c80a756"
+  }
+}
