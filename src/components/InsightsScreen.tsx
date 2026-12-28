@@ -100,7 +100,7 @@ export function InsightsScreen() {
       <YearNav year={year} minYear={minYear} maxYear={maxYear} onChange={setYear} />
 
       <div className="mb-2 mt-2 flex items-center justify-between gap-3">
-        <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">Year stats</h2>
+        <h2 className="eyebrow">Year stats</h2>
         {/* Share card spec R4: tied to the year currently selected above. */}
         <button type="button" onClick={() => setShareOpen(true)}
                 className="flex h-10 items-center gap-2 btn-glass px-3 text-xs font-semibold">
@@ -128,7 +128,7 @@ export function InsightsScreen() {
           width at desktop (xl); mobile stays stacked via the grid gap. */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-1">
         <div>
-          <h2 className="mb-1 mt-6 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">By intention</h2>
+          <h2 className="mb-1 mt-6 eyebrow">By intention</h2>
           <div className="glass-card px-4 py-2">
             {intentions.length === 0 ? (
               <p className="py-3 text-sm text-[var(--color-subtle)]">No habits yet.</p>
@@ -152,7 +152,7 @@ export function InsightsScreen() {
         <Heatmap key={year} year={year} habits={habits ?? []} entries={entries ?? []} today={today} />
       </div>
 
-      <h2 className="mb-2 mt-6 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">All time</h2>
+      <h2 className="mb-2 mt-6 eyebrow">All time</h2>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <StatTile icon={Flame} value={currentStreak(allTime, today)} caption="Current Streak" />
         <StatTile icon={Trophy} value={longestStreak(allTime)} caption="Longest Streak" />

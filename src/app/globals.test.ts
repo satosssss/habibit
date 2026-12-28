@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { stylesheetForJsdom } from '@/lib/testStylesheet';
+import { stylesheetForJsdom } from '@/test/stylesheet';
 
 // Vitest runs with css:false, so the Next.js CSS import never reaches jsdom;
 // inject the real stylesheet and assert against it. Resolved via
@@ -337,5 +337,24 @@ describe('interaction affordances (ui-ux-pro-max)', () => {
     expect(block).toContain('cursor: not-allowed');
     expect(block).toContain('transform: none');
     expect(block).toContain('filter: none');
+  });
+});
+
+describe('shared label style (.eyebrow)', () => {
+  it('is the small bold uppercase muted label every section heading uses', () => {
+    const el = document.createElement('h2');
+    el.className = 'eyebrow';
+    document.body.appendChild(el);
+    const s = getComputedStyle(el);
+    expect(s.textTransform).toBe('uppercase');
+    expect(s.fontWeight).toBe('700');
+    expect(parseFloat(s.fontSize)).toBe(0.75);
+    expect(parseFloat(s.letterSpacing)).toBe(0.1);
+    el.remove();
+  });
+
+  it('keeps the muted slate colour and passes contrast as text (it is a text token, not a surface)', () => {
+    const rule = css.match(/\.eyebrow\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toContain('color: var(--color-subtle)');
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, classifyDate, dayOfYear, formatLong, fromKey, isValidDateKey,
+  addDays, classifyDate, dayOfYear, daysBetween, formatLong, fromKey, isValidDateKey,
   mondayIndex, mondayOf, monthGrid, monthLabelPositions, stripDays, toKey, weekdayIndex, yearDays,
 } from './dates';
 
@@ -142,5 +142,25 @@ describe('monthGrid (slice E R5)', () => {
     const grid = monthGrid(2026, 12).filter(Boolean) as string[];
     expect(grid[0]).toBe('2026-12-01');
     expect(grid[grid.length - 1]).toBe('2026-12-31');
+  });
+});
+
+describe('daysBetween', () => {
+  it('counts calendar days across months', () => {
+    expect(daysBetween('2026-01-01', '2026-01-29')).toBe(28);
+    expect(daysBetween('2026-03-01', '2026-04-01')).toBe(31);
+    expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1);
+  });
+  it('is signed and zero for the same day', () => {
+    expect(daysBetween('2026-02-01', '2026-01-01')).toBe(-31);
+    expect(daysBetween('2026-06-15', '2026-06-15')).toBe(0);
+  });
+  it('is exact across daylight-saving changes (the test clock is America/Los_Angeles)', () => {
+    expect(daysBetween('2026-03-07', '2026-03-09')).toBe(2);       // clocks spring forward on Mar 8
+    expect(daysBetween('2026-10-31', '2026-11-02')).toBe(2);       // clocks fall back on Nov 1
+    expect(daysBetween('2026-03-01', '2026-11-30')).toBe(274);
+  });
+  it('is NaN for an unparsable key, so callers can decide what that means', () => {
+    expect(Number.isNaN(daysBetween('nope', '2026-01-01'))).toBe(true);
   });
 });

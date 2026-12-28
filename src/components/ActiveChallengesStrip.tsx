@@ -4,8 +4,9 @@ import { Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { challengeProgress, challengeTitle } from '@/lib/challenges';
 import { todayKey } from '@/lib/dates';
-import { activeChallenges, listHabits, loadRange } from '@/lib/repo';
+import { activeChallenges, listHabits } from '@/lib/repo';
 import { allTimeStart } from '@/lib/stats';
+import { useEntriesRange } from '@/lib/useEntriesRange';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 
 /** Home check-in strip (challenges spec §UX): coach-card-style rows for each
@@ -14,7 +15,7 @@ export function ActiveChallengesStrip() {
   const habits = useLiveQuery(() => listHabits(), []);
   const active = useLiveQuery(() => activeChallenges(), []);
   const today = todayKey();
-  const entries = useLiveQuery(() => loadRange(allTimeStart(habits ?? []), today), [habits, today]);
+  const entries = useEntriesRange(allTimeStart(habits ?? []), today);
 
   if (!active?.length || habits === undefined || entries === undefined) return null;
 

@@ -5,12 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { generateCoachInsights } from '@/lib/coach';
-import { loadRange, listHabits } from '@/lib/repo';
+import { listHabits } from '@/lib/repo';
 import { stripDays, todayKey } from '@/lib/dates';
 import { allTimeStart, buildDayStats, currentStreak } from '@/lib/stats';
 import { habitStreaks } from '@/lib/streaks';
 import { toggleValue } from '@/lib/values';
 import { writeHabitValue } from '@/lib/habitWrite';
+import { useEntriesRange } from '@/lib/useEntriesRange';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import type { Habit } from '@/lib/types';
 import { CategorySection } from './CategorySection';
@@ -76,7 +77,7 @@ export function HomeScreen({ date = todayKey() }: { date?: string }) {
   // Through today as well as the viewed day: the week strip shows every day's
   // progress, including the days after the one being browsed.
   const entriesTo = date > today ? date : today;
-  const entries = useLiveQuery(() => loadRange(rangeStart, entriesTo), [rangeStart, entriesTo]);
+  const entries = useEntriesRange(rangeStart, entriesTo);
   const groups = useMemo(() => {
     const list = habits ?? [];
     const map = new Map<string, Habit[]>();

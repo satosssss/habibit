@@ -1,10 +1,10 @@
 'use client';
 import { Minus, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { closeTo, daysBetween, type Run } from '@/lib/cycle';
+import { closeTo, type Run } from '@/lib/cycle';
 import { logPeriodRangeWithUndo } from '@/lib/cycleActions';
 import { MAX_PERIOD_DAYS } from '@/lib/cycleRepo';
-import { addDays, formatShort, isValidDateKey } from '@/lib/dates';
+import { addDays, daysBetween, formatShort, isValidDateKey } from '@/lib/dates';
 import { Sheet } from './Sheet';
 
 type PeriodFlow = 'light' | 'medium' | 'heavy';
@@ -54,7 +54,7 @@ export function PeriodSheet({
     }
   };
 
-  const legend = 'mb-2 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]';
+  const legend = 'mb-2 eyebrow';
   const stepClass = 'btn-glass h-12 w-12 shrink-0 !p-0 disabled:opacity-40';
   return (
     <Sheet open={open} onClose={onClose} title="Log a period">

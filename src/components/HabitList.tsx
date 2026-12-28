@@ -82,7 +82,7 @@ export function HabitList({
         const list = habits.filter((habit) => habit.category === category).sort((a, b) => a.order - b.order);
         return (
           <section key={category}>
-            <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">
+            <h3 className="mb-2 flex items-center gap-2 eyebrow">
               <Icon size={14} aria-hidden /> {category}
             </h3>
             <ul className="flex flex-col gap-3">

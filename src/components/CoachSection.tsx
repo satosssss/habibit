@@ -78,7 +78,7 @@ export function CoachSection({ insights, habits }: { insights: CoachInsight[]; h
         if (rows.length === 0) return null;              // empty groups render nothing
         return (
           <div key={heading}>
-            <h2 className="mb-1 mt-6 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">
+            <h2 className="mb-1 mt-6 eyebrow">
               {heading}
             </h2>
             <div className="glass-card px-4 py-1">

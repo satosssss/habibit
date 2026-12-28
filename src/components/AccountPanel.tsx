@@ -61,7 +61,7 @@ export function AccountPanel() {
 
   return (
     <section className="mt-6 glass-card p-4">
-      <h2 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">
+      <h2 className="mb-2 flex items-center gap-2 eyebrow">
         <ShieldCheck size={14} aria-hidden /> Account
       </h2>
 

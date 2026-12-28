@@ -101,24 +101,24 @@ export function WeeklyOverview() {
 
       <div role="region" aria-label="Week summary" className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className="glass-card p-3">
-          <p className="text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">Week rate</p>
+          <p className="eyebrow">Week rate</p>
           <p className="mt-1 text-2xl font-extrabold tabular-nums">{summary ? `${pct}%` : '—'}</p>
           <p className="text-xs text-[var(--color-subtle)]">{summary ? `${summary.rate.completed} of ${summary.rate.scheduled}` : ' '}</p>
         </div>
         <div className="glass-card p-3">
-          <p className="text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">Completions</p>
+          <p className="eyebrow">Completions</p>
           <p className="mt-1 text-2xl font-extrabold tabular-nums">{summary ? summary.completions : '—'}</p>
           <p className="text-xs text-[var(--color-subtle)]">this week</p>
         </div>
         <div className="glass-card p-3">
-          <p className="text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">Best day</p>
+          <p className="eyebrow">Best day</p>
           <p className="mt-1 text-2xl font-extrabold">{summary?.bestDay ? formatWeekday(summary.bestDay.date) : '—'}</p>
           <p className="text-xs text-[var(--color-subtle)]">
             {summary?.bestDay ? `${summary.bestDay.count} ${summary.bestDay.count === 1 ? 'habit' : 'habits'} done` : ' '}
           </p>
         </div>
         <div className="glass-card p-3">
-          <p className="text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">Top habit</p>
+          <p className="eyebrow">Top habit</p>
           <p className="mt-1 line-clamp-2 break-words text-lg font-extrabold leading-tight">{summary?.topHabit ? summary.topHabit.habit.name : '—'}</p>
           <p className="text-xs text-[var(--color-subtle)]">
             {summary?.topHabit ? `${summary.topHabit.days}/${summary.topHabit.scheduled} days` : ' '}

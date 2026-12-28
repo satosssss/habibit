@@ -15,7 +15,7 @@ const hourLabel = (h: number) => {
   const base = h % 12 === 0 ? 12 : h % 12;
   return `${base} ${suffix}`;
 };
-const MICRO = 'mb-1 mt-6 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]';
+const MICRO = 'mb-1 mt-6 eyebrow';
 const SUBTLE = 'text-sm text-[var(--color-subtle)]';
 
 export function TrendsSection({ habits, entries, year, today }: {

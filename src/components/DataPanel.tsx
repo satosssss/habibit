@@ -54,7 +54,7 @@ export function DataPanel() {
 
   return (
     <section className="mt-6 glass-card p-4 mb-4">
-      <h2 className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--color-subtle)]">Data</h2>
+      <h2 className="mb-2 eyebrow">Data</h2>
 
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => void exportJson()}
