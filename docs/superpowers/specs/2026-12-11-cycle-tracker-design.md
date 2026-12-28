@@ -112,3 +112,29 @@ and the next prediction adjusts. Picked approach: derive old forecasts from her 
   One primary action: `Period started today` (due within 2 days or late), `Period continues today` (yesterday was a
   period day), else `Log today`. The quick actions save a medium flow (or yesterday's flow), keep any mood and feelings
   already logged for the day, and offer Undo. A quiet `Add details` opens the full sheet.
+
+## Amendment 2026-12-13: tutorial, Help, and one "Log a period" form
+Owner requests: a first-time pop-up tutorial inside Calendar, a Help button to reopen it, a way to input the last
+2 or 3 past periods quickly, and a "Start of period" button for a start that does not follow the prediction.
+Owner approved: one shared form, opened from three places.
+
+### Log a period (sheet)
+- Fields: **start** (Today, Yesterday, or a date input capped at today), **days** (stepper), **flow** (Light, Medium, Heavy).
+- Defaults: start today, 1 day, Medium. For a past start, days default to her usual period length. Days never reach past today
+  and never exceed 10 (`MAX_PERIOD_DAYS`). A start older than 10 years is refused.
+- One Save writes the whole range. Days she already logged keep their mood and feelings and keep an existing period flow.
+  One Undo restores the whole range, and refuses (changing nothing) if any day changed since.
+- A start within 15 days of an existing period is allowed. The sheet says so first: runs that touch are joined into one
+  period, and a start under 15 days from another counts as the same cycle.
+- Opened from: the **Start of period** button on the Today card, the empty and paused cards (**Log period**), and the last
+  step of the tutorial (**Add my periods**). The due-or-late one-tap **Period started today** stays as it is.
+
+### Tutorial and Help
+- Pop-up (`Sheet`) of 3 steps, each with a title, short body and "Step n of 3": what the Cycle view does; how to add her last
+  2 or 3 periods (2 give one cycle length, 3 give an average of two); the monthly routine and how to read the dashed circles,
+  including that fertile days are estimates and not birth control.
+- Shown once, automatically, the first time Cycle is opened on this device. Seen-flag: `localStorage` `habibit:cycle-help` =
+  `seen`, set whenever it is closed (Skip, Done, Close, Escape, backdrop), with a session fallback when storage is blocked.
+- Back, Next, Skip on every step; the last step's primary is **Add my periods**, with **Done** beside it.
+- A **Help** button at the top of the Cycle view reopens it any time, and never changes the seen flag back.
+- Shown only in the Cycle view, never in Month or Week.
