@@ -5,7 +5,6 @@ import type { Habit, HabitSuggestion, RecommendationCache } from './types';
 
 /** The model is asked for 3–5; anything valid it returns is kept, capped at 5. */
 export const MAX_SUGGESTIONS = 5;
-export const REQUESTED_MIN = 3;
 
 /** Wall-clock and data windows from the spec: 7 days of new entries. */
 export const REGENERATE_AFTER_DAYS = 7;

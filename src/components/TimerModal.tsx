@@ -77,7 +77,7 @@ export function TimerModal({
       .then(celebrateBadges)
       .catch(reportWriteError);
     onComplete();
-  }, [elapsed, duration, running, habit.id, date, initialSeconds, onComplete]);
+  }, [elapsed, duration, running, habit, date, initialSeconds, onComplete]);
 
   // Spec §6: closing mid-run keeps the elapsed seconds in the entry, so
   // reopening the modal resumes where it left off.
