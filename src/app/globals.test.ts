@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { stylesheetForJsdom } from '@/lib/testStylesheet';
+import { stylesheetForJsdom } from '@/test/stylesheet';
 
 // Vitest runs with css:false, so the Next.js CSS import never reaches jsdom;
 // inject the real stylesheet and assert against it. Resolved via

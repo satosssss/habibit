@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { stylesheetForJsdom } from '@/lib/testStylesheet';
+import { stylesheetForJsdom } from '@/test/stylesheet';
 import { Sheet } from './Sheet';
 
 // Vitest runs with css:false, so inject the real stylesheet and assert against
